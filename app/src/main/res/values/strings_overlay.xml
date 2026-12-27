@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_window_title">LTAndroid suggestions</string>
+
+    <string name="overlay_pill_checking">Checking your text</string>
+    <plurals name="overlay_pill_issues">
+        <item quantity="one">%d issue found</item>
+        <item quantity="other">%d issues found</item>
+    </plurals>
+    <plurals name="overlay_pill_issues_copy">
+        <item quantity="one">%d issue found. The correction can be copied.</item>
+        <item quantity="other">%d issues found. The corrections can be copied.</item>
+    </plurals>
+    <string name="overlay_pill_recovery">Your text from before the last correction can be copied</string>
+    <string name="overlay_pill_no_issues">No issues</string>
+    <string name="overlay_pill_no_issues_description">No issues found</string>
+    <string name="overlay_pill_corrected">Corrected</string>
+    <string name="overlay_pill_manual_prompt">Your text has not been checked yet</string>
+    <string name="overlay_pill_throttled">The server is busy</string>
+    <plurals name="overlay_pill_throttled_seconds">
+        <item quantity="one">The server is busy. Next try within %d second.</item>
+        <item quantity="other">The server is busy. Next try within %d seconds.</item>
+    </plurals>
+    <string name="overlay_pill_offline">Your text could not be checked. The server cannot be reached or has a problem.</string>
+    <string name="overlay_pill_server_problem">Your text could not be checked. There is a problem with the server or its settings.</string>
+    <string name="overlay_pill_auth_error">The server did not accept your sign-in details</string>
+
+    <string name="overlay_action_review">Review</string>
+    <string name="overlay_action_check">Check</string>
+    <string name="overlay_action_undo">Undo</string>
+    <string name="overlay_action_retry">Retry</string>
+    <string name="overlay_action_sign_in">Sign in</string>
+    <string name="overlay_action_copy">Copy</string>
+    <string name="overlay_action_close">Close</string>
+
+    <string name="overlay_pill_action_dismiss">Hide for this text field</string>
+    <string name="overlay_pill_action_move_up">Move up</string>
+    <string name="overlay_pill_action_move_down">Move down</string>
+    <string name="overlay_pill_action_move_across">Move to the other side</string>
+    <string name="overlay_pill_move_not_saved">The new position could not be saved</string>
+
+    <string name="overlay_card_pane_title">Suggestions</string>
+    <plurals name="overlay_card_title">
+        <item quantity="one">%d issue</item>
+        <item quantity="other">%d issues</item>
+    </plurals>
+    <string name="overlay_card_title_none">No issues found</string>
+    <string name="overlay_card_title_recovery">Your earlier text</string>
+
+    <string name="overlay_language_auto">Auto</string>
+    <string name="overlay_language_auto_description">Detect the language</string>
+    <!-- 1: language, 2: country code, for example "English (US)" -->
+    <string name="overlay_language_with_country">%1$s (%2$s)</string>
+    <string name="overlay_language_description">Check as %1$s</string>
+
+    <string name="overlay_copy_only_hint">Direct corrections are not available here. Tap a suggestion to copy it, then paste it yourself.</string>
+    <string name="overlay_match_copy_only_hint">This one can\'t be corrected directly. Tap a suggestion to copy it.</string>
+    <string name="overlay_match_delete_hint">Delete the highlighted text yourself.</string>
+    <string name="overlay_recovery_message">The last correction may have changed the wrong text. You can copy your text as it was before.</string>
+    <string name="overlay_recovery_copy">Copy earlier text</string>
+
+    <!-- 1: the marked text, 2: the text around it -->
+    <string name="overlay_snippet_description">“%1$s” in: %2$s</string>
+    <string name="overlay_replacement_delete">Delete “%1$s”</string>
+    <string name="overlay_replacement_space">Single space</string>
+    <string name="overlay_replacement_description">Replace “%1$s” with “%2$s”</string>
+    <string name="overlay_copy_description">Copy “%1$s”</string>
+    <string name="overlay_copied">Copied</string>
+
+    <string name="overlay_ignore">Ignore once</string>
+    <string name="overlay_ignore_description">Ignore “%1$s” once</string>
+    <string name="overlay_add_to_dictionary">Add to dictionary</string>
+    <string name="overlay_add_to_dictionary_description">Add “%1$s” to your dictionary</string>
+    <string name="overlay_disable_rule">Disable rule</string>
+    <string name="overlay_disable_rule_description">Disable the rule that marked “%1$s” in all apps</string>
+
+    <string name="overlay_force_read_only">Only copy in this app</string>
+    <string name="overlay_force_read_only_description">Never change the text directly</string>
+</resources>

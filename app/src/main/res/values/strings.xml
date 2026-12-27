@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LTAndroid</string>
+    <string name="accessibility_service_label">LTAndroid writing assistant</string>
+    <string name="accessibility_service_description">Checks spelling and grammar in the apps you allow, using your own LanguageTool Premium account or self-hosted server. Text you type in allowed apps is sent only to the server you configured, is never written to storage, and password, incognito and other sensitive fields are always skipped.</string>
+    <string name="process_text_label">Check with LanguageTool</string>
+    <string name="qs_tile_label">LanguageTool checks</string>
+</resources>

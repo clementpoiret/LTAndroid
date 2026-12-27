@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Self-hosted servers may use cleartext LAN URLs and user-installed CAs; Premium is locked down separately. -->
+    <issue id="InsecureBaseConfiguration">
+        <ignore path="src/main/res/xml/network_security_config.xml" />
+    </issue>
+    <issue id="AcceptsUserCertificates">
+        <ignore path="src/main/res/xml/network_security_config.xml" />
+    </issue>
+</lint>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Editor harness</title>
+    <style>
+      textarea, input, [contenteditable="true"] {
+        box-sizing: border-box; width: 100%; min-height: 48px; margin: 8px 0; padding: 8px;
+        border: 1px solid gray; font: inherit;
+      }
+      .mention { color: #1f5fa8; }
+    </style>
+  </head>
+  <body>
+    <textarea aria-label="web-textarea"></textarea>
+    <input type="password" aria-label="web-password" />
+    <div contenteditable="true" role="textbox" aria-multiline="true" aria-label="web-rich">
+      <span class="mention" contenteditable="false">@Alice</span> 👋🏽&nbsp;
+    </div>
+  </body>
+</html>

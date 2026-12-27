@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="process_text_dismiss">Close without changing your text</string>
+    <string name="process_text_replace">Replace</string>
+    <string name="process_text_copy">Copy corrected text</string>
+    <string name="process_text_retry">Try again</string>
+    <string name="process_text_open_settings">Open settings</string>
+    <string name="process_text_set_up">Set up</string>
+    <string name="process_text_clip_label">Corrected text</string>
+
+    <string name="process_text_checking">Checking your text…</string>
+    <string name="process_text_save_failed">Your choice could not be saved. Check that your device has free storage, then try again.</string>
+
+    <string name="process_text_setup_title">Set up LanguageTool first</string>
+    <string name="process_text_setup_detail">Choose which LanguageTool service should check your text. Then come back here and the check starts by itself.</string>
+    <string name="process_text_reentry_title">Sign in again</string>
+    <string name="process_text_reentry_detail">Your saved sign-in details can no longer be read on this device. Enter them again, then come back here and the check starts by itself.</string>
+
+    <string name="process_text_too_long_title">This text is too long</string>
+    <string name="process_text_too_long_detail">Up to %1$s characters can be checked at once. Select a shorter part of your text and try again.</string>
+    <string name="process_text_refused_long_detail">Your LanguageTool service does not accept a text of this length. Select a shorter part of your text and try again.</string>
+    <string name="process_text_offline_title">LanguageTool cannot be reached</string>
+    <string name="process_text_offline_detail">Check your internet connection. If you use your own server, make sure that it is running and that this device can reach it.</string>
+    <string name="process_text_throttled_title">Too many checks in a short time</string>
+    <plurals name="process_text_throttled_seconds">
+        <item quantity="one">LanguageTool asks you to wait about %1$d second before you try again.</item>
+        <item quantity="other">LanguageTool asks you to wait about %1$d seconds before you try again.</item>
+    </plurals>
+    <string name="process_text_throttled_detail">LanguageTool asks you to wait a moment before you try again.</string>
+    <string name="process_text_credentials_title">Your sign-in details were not accepted</string>
+    <string name="process_text_credentials_detail">Check them in the settings of this app, then try again.</string>
+    <string name="process_text_insecure_title">No secure connection</string>
+    <string name="process_text_insecure_detail">The server could not prove its identity, so your text was not sent. Check the server address and its certificate.</string>
+    <string name="process_text_unexpected_title">Unexpected answer</string>
+    <string name="process_text_unexpected_detail">The server did not answer like LanguageTool does. Check the server address in the settings of this app.</string>
+    <string name="process_text_server_error_title">LanguageTool has a problem</string>
+    <string name="process_text_server_error_detail">The server reported error %1$d. Try again in a moment.</string>
+
+    <string name="qs_tile_active">Active</string>
+    <string name="qs_tile_paused">Paused</string>
+    <string name="qs_tile_setup_required">Setup required</string>
+    <string name="qs_tile_service_off">Service off</string>
+    <string name="qs_tile_crash_guard">Crash guard</string>
+    <string name="qs_tile_save_failed">LanguageTool checks could not be switched. Check that your device has free storage.</string>
+</resources>

@@ -1,52 +1,92 @@
+{ pkgs, inputs, ... }:
+
+let
+  androidPkgs = import inputs.nixpkgs {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config = {
+      allowUnfree = true;
+      android_sdk.accept_license = true;
+    };
+  };
+
+  androidTools =
+    (androidPkgs.androidenv.composeAndroidPackages {
+      cmdLineToolsVersion = "13.0";
+      buildToolsVersions = [ "35.0.0" ];
+      platformVersions = [ ];
+      includeEmulator = false;
+      includeSystemImages = false;
+      includeNDK = false;
+    }).androidsdk;
+
+  androidSdkRoot = "${androidTools}/libexec/android-sdk";
+  cmdlineToolsBin = "${androidSdkRoot}/cmdline-tools/13.0/bin";
+
+  # Google ships adb and the emulator as FHS-linked binaries inside the writable SDK.
+  android-fhs = pkgs.buildFHSEnv {
+    name = "android-fhs";
+    targetPkgs =
+      p: with p; [
+        glibc
+        zlib
+        ncurses5
+        stdenv.cc.cc.lib
+        libGL
+        libpulseaudio
+        alsa-lib
+        dbus
+        fontconfig
+        freetype
+        nss
+        nspr
+        expat
+        libbsd
+        libxkbcommon
+        libx11
+        libxext
+        libxrender
+        libxtst
+        libxi
+        libxcursor
+        libxdamage
+        libxfixes
+        libxrandr
+      ];
+    runScript = "bash";
+  };
+in
 {
-  pkgs,
-  lib,
-  config,
-  inputs,
-  ...
-}:
+  # androidTools stays out of `packages` so its Nix-store adb never shadows the SDK one.
+  packages = [
+    pkgs.git
+    pkgs.jdk17
+    pkgs.jq
+    pkgs.netcat
+    pkgs.python3
+    pkgs.gradle
+    android-fhs
+  ];
 
-{
-  # https://devenv.sh/basics/
-  env.GREET = "devenv";
+  env.JAVA_HOME = "${pkgs.jdk17.home}";
+  env.GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${androidSdkRoot}/build-tools/35.0.0/aapt2";
 
-  # https://devenv.sh/packages/
-  packages = [ pkgs.git ];
-
-  # https://devenv.sh/languages/
-  # languages.rust.enable = true;
-
-  # https://devenv.sh/processes/
-  # processes.dev.exec = "${lib.getExe pkgs.watchexec} -n -- ls -la";
-
-  # https://devenv.sh/services/
-  # services.postgres.enable = true;
-
-  # https://devenv.sh/scripts/
-  scripts.hello.exec = ''
-    echo hello from $GREET
+  scripts.sdkmanager.exec = ''exec ${cmdlineToolsBin}/sdkmanager "$@"'';
+  # avdmanager derives the SDK root from its own location, which would be the image-less Nix store copy.
+  scripts.avdmanager.exec = ''
+    export AVDMANAGER_OPTS="-Dcom.android.sdkmanager.toolsdir=$ANDROID_HOME/cmdline-tools/13.0"
+    exec ${cmdlineToolsBin}/avdmanager "$@"
   '';
+  scripts.adb.exec = ''exec android-fhs -c 'exec "$ANDROID_HOME/platform-tools/adb" "$@"' -- "$@"'';
+  scripts.emulator.exec = ''exec android-fhs -c 'exec "$ANDROID_HOME/emulator/emulator" "$@"' -- "$@"'';
 
-  # https://devenv.sh/basics/
   enterShell = ''
-    hello         # Run scripts directly
-    git --version # Use packages
+    export ANDROID_HOME="$HOME/.local/share/android-sdk"
+    export ANDROID_AVD_HOME="$HOME/.local/share/android-avd"
+    export GRADLE_USER_HOME="$HOME/.cache/gradle"
   '';
 
-  # https://devenv.sh/tasks/
-  # tasks = {
-  #   "myproj:setup".exec = "mytool build";
-  #   "devenv:enterShell".after = [ "myproj:setup" ];
-  # };
-
-  # https://devenv.sh/tests/
   enterTest = ''
-    echo "Running tests"
-    git --version | grep --color=auto "${pkgs.git.version}"
+    java -version
+    git --version
   '';
-
-  # https://devenv.sh/git-hooks/
-  # git-hooks.hooks.shellcheck.enable = true;
-
-  # See full reference at https://devenv.sh/reference/options/
 }

@@ -8,3 +8,18 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Gradle, Kotlin and Android build outputs
+.gradle/
+.cache/
+.kotlin/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+.idea/
+*.iml
+.cxx/
+captures/
