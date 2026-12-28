@@ -36,7 +36,6 @@ class MarkupMaskerTest {
             "I like C# and a page#anchor",
             "An [aside] (really) and foo[0]",
             "It`s one stray backtick",
-            "A backtick `opened here\nand closed` on another line",
             "The awww.reaction and http:// alone",
         ],
     )
@@ -89,7 +88,7 @@ class MarkupMaskerTest {
     @ValueSource(
         strings = [
             "`", "` ", "`a``b", "``a`", "```a", "```a````b", "[", "[]", "[a](", "[a](x", "[a](()", "(", ")", "@", "@a",
-            "@a.", "a.", "a-", "#a-", "www.", "www.a)", "http://", "http://a(", "a://", "a", "\uFFFC", "😀@",
+            "@a.", "a.", "a-", "#a-", "www.", "www.a)", "http://", "http://a(", "a://", "a", "\uFFFC", "😀@", "a\n",
         ],
     )
     fun `hostile repetition is masked in linear time`(unit: String) {
@@ -141,7 +140,7 @@ class MarkupMaskerTest {
                     "```\nval x = `1` // @bob http://x.io\n```" to " ",
                 ),
                 case("````\n```\n```` done", "````\n```\n````" to " "),
-                case("Look:\n```\nunfinished @code", "```\nunfinished @code" to " "),
+                case("Look:\n```\nunfinished @code", "\n" to "\n\n", "```\nunfinished @code" to " "),
                 // Inline code
                 case("Call `foo(@a, #b)` twice", "`foo(@a, #b)`" to "word"),
                 case("Type ``a`b`` here", "``a`b``" to "word"),
@@ -168,6 +167,9 @@ class MarkupMaskerTest {
                 // Embedded objects
                 case("A \uFFFC\uFFFC picture\uFFFC", "\uFFFC\uFFFC" to " ", "\uFFFC" to " "),
                 case("www.x.io\uFFFC", "www.x.io" to "word", "\uFFFC" to " "),
+                // Line breaks
+                case("Hello,\nLittle note\n\nBye", "\n" to "\n\n", "\n\n" to "\n\n"),
+                case("A backtick `opened here\nand closed` on another line", "\n" to "\n\n"),
             )
 
         private fun case(

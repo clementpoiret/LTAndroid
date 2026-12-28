@@ -173,6 +173,20 @@ class CheckPipelineTest {
             assertEquals(listOf("Hi ", "\uFF01 ", "😀"), matchesIn(check("Hi @bob\uFF01 😀")).map { it.originalText })
         }
 
+    @ParameterizedTest
+    @CsvSource("'\n', the.", "'\n\n', the.", "'\n', 'the\n'")
+    fun `line breaks after a word are not part of its correction`(
+        lineBreaks: String,
+        suggestion: String,
+    ) = runTest {
+        respondWith(raw(offset = 2, length = 3 + lineBreaks.length, listOf(suggestion)))
+
+        val match = matchesIn(check("a teh${lineBreaks}cat")).single()
+
+        assertEquals("teh" to listOf(suggestion.trim()), match.originalText to match.replacements)
+        assertEquals(2 to 5, match.windowStart to match.windowEnd)
+    }
+
     @Test
     fun `a match the server repeats is reported once`() =
         runTest {
@@ -285,6 +299,7 @@ class CheckPipelineTest {
         private fun raw(
             offset: Int,
             length: Int,
+            replacements: List<String> = listOf("the"),
         ) = RawCheckMatch(
             offset = offset,
             length = length,
@@ -293,7 +308,7 @@ class CheckPipelineTest {
             ruleId = "RULE",
             issueType = "misspelling",
             categoryId = "TYPOS",
-            replacements = listOf("the"),
+            replacements = replacements,
         )
 
         @JvmStatic
@@ -312,6 +327,9 @@ class CheckPipelineTest {
                 arguments("starting on the last unit of markup", "a `x` teh", 4, 5),
                 arguments("around markup", "a b `x` c", 2, 7),
                 arguments("on an embedded object", "a \uFFFC b", 2, 1),
+                arguments("on a line break", "a\nteh", 1, 1),
+                arguments("starting with a line break", "a\nteh", 1, 4),
+                arguments("across a line break", "a teh\ncat", 2, 7),
             )
 
         @JvmStatic

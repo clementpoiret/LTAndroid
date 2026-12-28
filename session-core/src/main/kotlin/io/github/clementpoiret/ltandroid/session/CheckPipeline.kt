@@ -47,7 +47,9 @@ class CheckPipeline(
 
         val proposals =
             response.matches
-                .filter { it.isUsable(windowText, masked.markupRanges) }
+                .filter { it.fits(windowText) }
+                .map { it.withoutLineBreaksAtEnd(windowText) }
+                .filter { it.length > 0 && !it.touches(masked.markupRanges) }
                 .map { it.toProposal(windowText, windowAbsoluteOffset) }
                 // The id is the identity of a match everywhere downstream, whatever a server may repeat.
                 .distinctBy { it.id }
@@ -64,16 +66,22 @@ class CheckPipeline(
     }
 
     /** Offsets come from the server, so the bounds check is written to survive integer overflow. */
-    private fun RawCheckMatch.isUsable(
-        text: String,
-        markupRanges: List<IntRange>,
-    ): Boolean =
+    private fun RawCheckMatch.fits(text: String): Boolean =
         offset >= 0 &&
-            length > 0 &&
+            length >= 0 &&
             length <= text.length - offset &&
             !splitsSurrogatePair(text, offset) &&
-            !splitsSurrogatePair(text, offset + length) &&
-            markupRanges.none { offset <= it.last && it.first < offset + length }
+            !splitsSurrogatePair(text, offset + length)
+
+    /** LanguageTool's AI rules count the line breaks after a word as a part of it, but not of their suggestion. */
+    private fun RawCheckMatch.withoutLineBreaksAtEnd(text: String): RawCheckMatch {
+        val covered = text.substring(offset, offset + length).trimEnd('\n')
+        if (covered.length == length) return this
+        return copy(length = covered.length, replacements = replacements.map { it.trimEnd('\n') })
+    }
+
+    private fun RawCheckMatch.touches(ranges: List<IntRange>): Boolean =
+        ranges.any { offset <= it.last && it.first < offset + length }
 
     private fun RawCheckMatch.toProposal(
         windowText: String,

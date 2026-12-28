@@ -34,6 +34,10 @@ import io.github.clementpoiret.ltandroid.session.LanguageConfig
 import io.github.clementpoiret.ltandroid.session.RuntimeSettings
 import io.github.clementpoiret.ltandroid.ui.MainActivity
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
@@ -208,7 +212,9 @@ class ProcessTextActivityTest {
 
         launch(text).use { find(R.string.overlay_card_title_none) }
 
-        assertEquals(text, takeForm()["text"])
+        val data = Json.parseToJsonElement(takeForm().getValue("data")).jsonObject
+        val segments = data.getValue("annotation").jsonArray.map { it.jsonObject }
+        assertEquals(text, segments.joinToString("") { (it["text"] ?: it.getValue("markup")).jsonPrimitive.content })
     }
 
     @Test

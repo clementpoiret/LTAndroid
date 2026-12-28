@@ -20,7 +20,8 @@ Characters are counted as UTF-16 units. Many emoji count as two or more.
 | Answer from the server | 8 MiB |
 | Backup file | 16 MiB |
 
-The server can have lower limits of its own.
+The server can have lower limits of its own. It counts a single line break as two characters, because LTAndroid sends
+[every line as a paragraph](server-connection.md#what-a-check-sends).
 
 ## Time limits
 

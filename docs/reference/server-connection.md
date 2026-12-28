@@ -45,7 +45,7 @@ Each check is a `POST` request to `/v2/check` with these fields:
 
 | Field | Content |
 | :-- | :-- |
-| `text` or `data` | the text. `data` is used if parts of the text are marked as markup. |
+| `text` or `data` | the text. `data` is used if the text has several lines or parts that are marked as markup. |
 | `language` | the language, or `auto` |
 | `preferredVariants` | the preferred regional spellings, only with `auto` |
 | `motherTongue` | your first language, if set |
@@ -57,6 +57,13 @@ The name of the app and your dictionary are not sent.
 
 Code, link targets, web addresses, `@mentions` and `#channels` are marked as markup, so that LanguageTool does not check
 them. They are still sent.
+
+Every line counts as a paragraph of its own. After a single line break, LanguageTool Premium often suggests the first
+word of the line twice. This has the following effects:
+
+- A mistake that spans two lines is not found.
+- LanguageTool can ask for a capital letter at the start of any line.
+- No correction removes a line break.
 
 A text that has been checked is not sent again unchanged until LTAndroid
 [forgets it](pill-and-card.md#when-ltandroid-forgets-a-text), unless the server, the language or the disabled rules

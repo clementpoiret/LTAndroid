@@ -34,6 +34,7 @@ object MarkupMasker {
     private val mention = Regex("$NOT_AFTER_WORD@$HANDLE")
     private val channel = Regex("$NOT_AFTER_WORD#$HANDLE")
     private val embeddedObjects = Regex("\\uFFFC+")
+    private val lineBreaks = Regex("\\n+")
 
     private val findersByPrecedence: List<(String) -> List<MarkupSpan>> =
         listOf(
@@ -44,6 +45,8 @@ object MarkupMasker {
             { text -> mention.spansIn(text, interpretAs = "Alice") },
             { text -> channel.spansIn(text, interpretAs = "word") },
             { text -> embeddedObjects.spansIn(text, interpretAs = " ") },
+            // After a single line break, LanguageTool's AI rules often suggest the first word of the line twice.
+            { text -> lineBreaks.spansIn(text, interpretAs = "\n\n") },
         )
 
     fun mask(text: String): MaskedText {

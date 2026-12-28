@@ -88,7 +88,8 @@ again: otherwise a whole document could leave the phone. `WindowTrimmer` then dr
 so that LanguageTool does not take half a sentence for a whole one.
 
 `MarkupMasker` tells LanguageTool which parts are not prose, such as code, addresses and mentions. This is not a way to
-keep them private. The original is still sent, marked as markup, so that the positions in the answer fit the text.
+keep them private. The original is still sent, marked as markup, so that the positions in the answer fit the text. In the
+same way it turns [every line into a paragraph](../reference/server-connection.md#what-a-check-sends).
 
 The dictionary and ignored issues are applied on the phone, and neither list is sent. Disabled rules are applied there
 too, so that turning one off takes effect at once. Their IDs also go to the server with each check.
