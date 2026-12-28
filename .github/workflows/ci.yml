@@ -1,0 +1,218 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A run id is unique, so only pull requests share a group. When the release workflow calls this file, github.workflow
+  # is "Release", which keeps the two apart.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Naming the shell turns on pipefail.
+    shell: bash
+
+# The jobs name a fixed image because ubuntu-latest changes its tools without a commit in this repository.
+jobs:
+  unit-tests:
+    name: Unit tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Run the unit tests and check the coverage
+        run: >-
+          ./gradlew --continue
+          :policy-engine:test :session-core:test :lt-transport:test
+          :editor-bridge:testDebugUnitTest :app:testDebugUnitTest
+          :policy-engine:koverVerify :session-core:koverVerify :lt-transport:koverVerify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: unit-test-reports
+          path: |
+            .cache/build/*/reports/
+            .cache/build/*/test-results/
+          # The build directory starts with a dot.
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14
+
+  static-checks:
+    name: Style, lint and privacy checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the privacy rules
+        run: scripts/verify-privacy-invariants.sh
+      - name: Check the shell scripts
+        run: shellcheck scripts/*.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # The basic provider is open source, but it keeps one cache for all jobs and never extends it. Only this job
+          # writes it, on main, so that its content does not depend on which job ends first.
+          cache-provider: basic
+      - name: Check the code style and run Android lint
+        run: ./gradlew --continue ktlintCheck lintDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: static-check-reports
+          path: .cache/build/*/reports/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
+  release-build:
+    name: Minified release build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      # Every test uses the debug build, so this is the only job that notices what R8 cannot process.
+      - name: Build the unsigned release APK
+        run: ./gradlew :app:assembleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: release-build-reports
+          path: |
+            .cache/build/*/reports/
+            .cache/build/app/outputs/mapping/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
+  emulator-tests:
+    name: On-screen tests on Android 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      # The image has an Android SDK, but its tools are not on the PATH. avdmanager and the emulator also look for
+      # emulators in different folders unless ANDROID_AVD_HOME is set.
+      - name: Expose the Android tools
+        run: |
+          {
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/emulator"
+          } >>"$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >>"$GITHUB_ENV"
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the emulator
+        run: scripts/bootstrap-android-sdk.sh
+      - name: Run the on-screen tests
+        # Shorter than the limit of the job, because a job that runs out of time does not upload its reports.
+        timeout-minutes: 35
+        env:
+          # The script writes the emulator log here.
+          TMPDIR: ${{ runner.temp }}
+        run: scripts/run-emulator-tests.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: emulator-test-reports
+          path: |
+            .cache/build/*/reports/androidTests/
+            .cache/build/*/outputs/androidTest-results/
+            ${{ runner.temp }}/ltandroid-api35.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
+  workflow-checks:
+    name: Workflow checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run actionlint
+        env:
+          # Dependabot does not know this download. Update the version and its checksum together.
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_linux_amd64.tar.gz"
+          sha256sum --check <<<"$SHA256  $archive"
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # The default uploads the findings with a write permission and lets the job pass.
+          advanced-security: false
+
+  result:
+    # Branch protection requires this name.
+    name: CI result
+    # Without always(), GitHub would skip this job after a failure, and a skipped check counts as passed.
+    if: always()
+    needs: [unit-tests, static-checks, release-build, emulator-tests, workflow-checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq --exit-status 'all(.[]; .result == "success")' <<<"$NEEDS"

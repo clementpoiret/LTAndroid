@@ -1,0 +1,36 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A harmful release is often found and withdrawn within days.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: build
+      include: scope
+    # Each group holds libraries that have to move together. Everything else, above all the Android Gradle plugin and
+    # the Gradle wrapper, gets its own pull request.
+    groups:
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*"]
+      androidx:
+        patterns: ["androidx.*"]
+      junit:
+        patterns: ["org.junit.*"]

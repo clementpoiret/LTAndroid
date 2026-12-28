@@ -29,6 +29,8 @@ sdkmanager --sdk_root="$ANDROID_HOME" --install \
     "emulator" \
     "$SYSTEM_IMAGE"
 
+# avdmanager ignores ANDROID_HOME and looks for the system image around its own installation.
+export AVDMANAGER_OPTS="-Dcom.android.sdkmanager.toolsdir=$ANDROID_HOME/cmdline-tools/latest"
 existing_avds="$(avdmanager list avd -c)"
 if ! grep -qx "$AVD_NAME" <<<"$existing_avds"; then
     echo no | avdmanager create avd -n "$AVD_NAME" -k "$SYSTEM_IMAGE" --device pixel_7
