@@ -31,6 +31,9 @@ While checking runs, Android tells LTAndroid about every text field that you ent
 kind of field it is. LTAndroid needs this to decide. In an app that is not allowed, it reads no text and does not record
 the name of the app.
 
+Except for password fields, Android's message also holds text around the cursor, whether the app is allowed or not.
+LTAndroid cannot turn this off. It does not look at that text.
+
 The service declares to Android that it is not a tool for people with disabilities (`isAccessibilityTool="false"`).
 Android 14 and later then hides from it what apps mark as sensitive.
 
