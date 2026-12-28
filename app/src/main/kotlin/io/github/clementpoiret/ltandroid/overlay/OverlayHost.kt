@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.util.Size
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -23,13 +24,21 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -70,6 +79,14 @@ private const val MAX_CARD_HEIGHT_DP = 440
 private const val MIN_SWIPE_ALPHA = 0.3f
 private const val FADE_DELAY_MS = 50L
 private const val FADE_MS = 100L
+private const val CARD_START_SCALE = 0.8f
+private const val CARD_GROWTH_MS = 200
+private val THRESHOLD_FEEDBACK =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+    } else {
+        HapticFeedbackConstants.CONTEXT_CLICK
+    }
 
 /** How far a screen reader action moves the pill, as a share of the height of the screen. */
 private const val MOVE_STEP = 0.15f
@@ -88,6 +105,8 @@ class OverlayHost(
 
     /** Holds every reference to the shown text, so dropping it releases all of them at once. */
     private var window: OverlayWindow? = null
+
+    val isShowing: Boolean get() = window != null
 
     /** The screen without system bars and cut-outs. Cached because asking for the insets is a cross-process call. */
     private var safeArea = Rect()
@@ -195,6 +214,21 @@ class OverlayHost(
         private var dragOrigin: Point? = null
         private var dragPosition: Point? = null
 
+        /** Whether the finger has felt that letting go would now hide the pill. */
+        private var hidingFelt = false
+
+        /** True from the end of a drag until the pill is on its way to where it belongs. */
+        private var gliding = false
+
+        /** True from a change between pill and card until a frame has been drawn in which neither is visible. */
+        private var blankFrameDue = false
+
+        /** On the screen, at the moment the card replaced the pill. */
+        private var pillCentre = Offset.Zero
+
+        /** True from a tap on a suggestion until its outcome is shown. */
+        private var applying = false
+
         private val params =
             WindowManager
                 .LayoutParams(
@@ -209,8 +243,7 @@ class OverlayHost(
                     // Makes x and y screen coordinates. The insets are part of [safeArea] instead.
                     fitInsetsTypes = 0
                     title = service.getString(R.string.overlay_window_title)
-                    // The pill would trail behind the finger.
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) setCanPlayMoveAnimation(false)
+                    windowAnimations = R.style.Animation_LTAndroid_Pill
                 }
 
         /** Returns false if the system has already disconnected the service, which it only hears about afterwards. */
@@ -235,6 +268,10 @@ class OverlayHost(
         }
 
         fun update(newState: SessionUiState) {
+            if (applying && matchCount(newState) < matchCount(state.value)) {
+                root.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
+            applying = false
             state.value = newState
             if (newState !is SessionUiState.Ready && newState !is SessionUiState.ReadOnlyFallback) closeCard()
         }
@@ -243,6 +280,14 @@ class OverlayHost(
             lifecycleOwner.destroy()
             windowManager.removeViewImmediate(root)
         }
+
+        /** Every other state says nothing about whether a correction worked. */
+        private fun matchCount(state: SessionUiState): Int =
+            when (state) {
+                is SessionUiState.Ready -> state.matches.size
+                is SessionUiState.AllClear -> 0
+                else -> Int.MAX_VALUE
+            }
 
         /** The next frame computes size and position anew. */
         fun placeAgain() {
@@ -259,13 +304,30 @@ class OverlayHost(
             } else {
                 val title = stringResource(R.string.overlay_card_pane_title)
                 Surface(
-                    modifier = Modifier.padding(8.dp).semantics { paneTitle = title },
+                    modifier = Modifier.growingOutOfPill().padding(8.dp).semantics { paneTitle = title },
                     shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shadowElevation = 6.dp,
                 ) {
                     CorrectionCardContent(card, this, Modifier.padding(top = 4.dp))
                 }
+            }
+        }
+
+        @Composable
+        private fun Modifier.growingOutOfPill(): Modifier {
+            val growth = remember { Animatable(CARD_START_SCALE) }
+            LaunchedEffect(Unit) {
+                growth.animateTo(1f, tween(CARD_GROWTH_MS, FADE_DELAY_MS.toInt(), LinearOutSlowInEasing))
+            }
+            return graphicsLayer {
+                scaleX = growth.value
+                scaleY = growth.value
+                transformOrigin =
+                    TransformOrigin(
+                        ((pillCentre.x - params.x) / size.width).coerceIn(0f, 1f),
+                        ((pillCentre.y - params.y) / size.height).coerceIn(0f, 1f),
+                    )
             }
         }
 
@@ -316,12 +378,25 @@ class OverlayHost(
         /** Returns false, which skips the frame that is about to be drawn, if the window has to move first. */
         private fun place(): Boolean {
             if (isInPlace()) {
+                gliding = false
+                blankFrameDue = false
                 reportBounds()
+                return true
+            }
+            if (blankFrameDue) {
+                // A window that moves keeps its last picture for a moment, so the card would flash where the pill goes.
+                blankFrameDue = false
+                placeAgain()
                 return true
             }
             val target = targetPosition()
             params.x = target.x
             params.y = target.y
+            // By now an empty frame has replaced the card, so only the pill can fade out.
+            if (!cardOpen.value) params.windowAnimations = R.style.Animation_LTAndroid_Pill
+            // Otherwise the pill would trail behind the finger.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) params.setCanPlayMoveAnimation(gliding)
+            gliding = false
             windowManager.updateViewLayout(root, params)
             return false
         }
@@ -380,8 +455,14 @@ class OverlayHost(
             val y = if (axis == DragAxis.VERTICAL) origin.y + dy.roundToInt() else origin.y
             dragPosition = within(areaAboveKeyboard(), origin.x + dx.roundToInt(), y)
             if (axis == DragAxis.HORIZONTAL) {
-                root.alpha = 1f - (1f - MIN_SWIPE_ALPHA) * dragDetector.swipeProgress(dx)
+                val progress = dragDetector.swipeProgress(dx)
+                root.alpha = 1f - (1f - MIN_SWIPE_ALPHA) * progress
+                if (progress == 1f && !hidingFelt) {
+                    hidingFelt = true
+                    root.performHapticFeedback(THRESHOLD_FEEDBACK)
+                }
             }
+            gliding = false
             place()
         }
 
@@ -396,7 +477,9 @@ class OverlayHost(
         override fun onDragCancelled() {
             dragOrigin = null
             dragPosition = null
+            hidingFelt = false
             root.alpha = 1f
+            gliding = true
             placeAgain()
         }
 
@@ -437,7 +520,15 @@ class OverlayHost(
         /** Fades in because the system may apply the new size and the new position of a window one frame apart. */
         private fun setCardOpen(open: Boolean) {
             if (cardOpen.value == open) return
+            if (open) pillCentre = Offset(params.x + root.width / 2f, params.y + root.height / 2f)
             cardOpen.value = open
+            blankFrameDue = true
+            if (open) {
+                // The card must not fade out: typed text has to leave the screen at once. The system has to know this
+                // before the card is drawn, because it ignores changes to a window that is being removed.
+                params.windowAnimations = 0
+                windowManager.updateViewLayout(root, params)
+            }
             root.alpha = 0f
             root
                 .animate()
@@ -449,7 +540,10 @@ class OverlayHost(
         override fun onApply(
             matchId: String,
             replacement: String,
-        ) = controller.onApplyReplacement(matchId, replacement)
+        ) {
+            applying = true
+            controller.onApplyReplacement(matchId, replacement)
+        }
 
         override fun onCopy(text: String) {
             val clip = ClipData.newPlainText(service.getString(R.string.overlay_window_title), text)

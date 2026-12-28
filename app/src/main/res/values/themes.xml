@@ -9,5 +9,17 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowAnimationStyle">@style/Animation.LTAndroid.BottomSheet</item>
+    </style>
+
+    <!-- Names no animation for the app behind the sheet, which therefore stands still. -->
+    <style name="Animation.LTAndroid.BottomSheet" parent="">
+        <item name="android:activityOpenEnterAnimation">@anim/sheet_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/sheet_exit</item>
+    </style>
+
+    <style name="Animation.LTAndroid.Pill" parent="">
+        <item name="android:windowEnterAnimation">@anim/pill_enter</item>
+        <item name="android:windowExitAnimation">@anim/pill_exit</item>
     </style>
 </resources>

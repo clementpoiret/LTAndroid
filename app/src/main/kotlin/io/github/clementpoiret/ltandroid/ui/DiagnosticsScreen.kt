@@ -7,6 +7,11 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.webkit.WebView
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -137,7 +142,6 @@ private fun StatusNotices(
     onOpenBackend: () -> Unit,
     onOpenApps: () -> Unit,
 ) {
-    val context = LocalContext.current
     val crashCircuitOpen by container.crashCircuitOpen.collectAsState()
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -149,51 +153,71 @@ private fun StatusNotices(
                 R.string.status_restart,
             ) { actions.save { container.acknowledgeCrashCircuit() } }
         }
-        when (readiness) {
-            ServiceReadiness.CRASH_GUARD -> Unit
-            ServiceReadiness.SETUP_REQUIRED ->
-                StatusNotice(
-                    NoticeKind.WARNING,
-                    R.string.status_setup,
-                    stringResource(R.string.status_setup_text),
-                    R.string.status_open_backend,
-                    onOpenBackend,
-                )
-            ServiceReadiness.SERVICE_OFF ->
-                StatusNotice(
-                    NoticeKind.WARNING,
-                    R.string.status_service_off,
-                    stringResource(
-                        R.string.status_service_off_text,
-                        stringResource(R.string.accessibility_service_label),
-                        stringResource(R.string.process_text_label),
-                    ),
-                    R.string.ui_open_accessibility_settings,
-                ) { actions.openAccessibilitySettings(context) }
-            ServiceReadiness.PAUSED ->
-                StatusNotice(
-                    NoticeKind.WARNING,
-                    R.string.status_paused,
-                    stringResource(R.string.status_paused_text),
-                    R.string.status_resume,
-                ) { actions.save { container.settings.setGloballyPaused(false) } }
-            ServiceReadiness.NO_APPS_ALLOWED ->
-                StatusNotice(
-                    NoticeKind.WARNING,
-                    R.string.status_no_apps,
-                    stringResource(R.string.status_no_apps_text),
-                    R.string.status_choose_apps,
-                    onOpenApps,
-                )
-            ServiceReadiness.ACTIVE -> {
-                val allowed = container.policyConfig().run { allowlistedPackages - securityPackages.alwaysSkipped }.size
-                StatusNotice(
-                    NoticeKind.SUCCESS,
-                    R.string.status_active,
-                    pluralStringResource(R.plurals.status_active_text, allowed, allowed),
-                    R.string.status_pause,
-                ) { actions.save { container.settings.setGloballyPaused(true) } }
+        // An empty child would still get a gap of its own.
+        if (readiness != ServiceReadiness.CRASH_GUARD) {
+            AnimatedContent(
+                readiness,
+                transitionSpec = { fadeIn(tween(150, delayMillis = 75)) togetherWith fadeOut(tween(75)) },
+            ) { shown ->
+                ReadinessNotice(shown, container, actions, onOpenBackend, onOpenApps)
             }
+        }
+    }
+}
+
+@Composable
+private fun ReadinessNotice(
+    readiness: ServiceReadiness,
+    container: AppContainer,
+    actions: UserActions,
+    onOpenBackend: () -> Unit,
+    onOpenApps: () -> Unit,
+) {
+    val context = LocalContext.current
+    when (readiness) {
+        ServiceReadiness.CRASH_GUARD -> Unit
+        ServiceReadiness.SETUP_REQUIRED ->
+            StatusNotice(
+                NoticeKind.WARNING,
+                R.string.status_setup,
+                stringResource(R.string.status_setup_text),
+                R.string.status_open_backend,
+                onOpenBackend,
+            )
+        ServiceReadiness.SERVICE_OFF ->
+            StatusNotice(
+                NoticeKind.WARNING,
+                R.string.status_service_off,
+                stringResource(
+                    R.string.status_service_off_text,
+                    stringResource(R.string.accessibility_service_label),
+                    stringResource(R.string.process_text_label),
+                ),
+                R.string.ui_open_accessibility_settings,
+            ) { actions.openAccessibilitySettings(context) }
+        ServiceReadiness.PAUSED ->
+            StatusNotice(
+                NoticeKind.WARNING,
+                R.string.status_paused,
+                stringResource(R.string.status_paused_text),
+                R.string.status_resume,
+            ) { actions.save { container.settings.setGloballyPaused(false) } }
+        ServiceReadiness.NO_APPS_ALLOWED ->
+            StatusNotice(
+                NoticeKind.WARNING,
+                R.string.status_no_apps,
+                stringResource(R.string.status_no_apps_text),
+                R.string.status_choose_apps,
+                onOpenApps,
+            )
+        ServiceReadiness.ACTIVE -> {
+            val allowed = container.policyConfig().run { allowlistedPackages - securityPackages.alwaysSkipped }.size
+            StatusNotice(
+                NoticeKind.SUCCESS,
+                R.string.status_active,
+                pluralStringResource(R.plurals.status_active_text, allowed, allowed),
+                R.string.status_pause,
+            ) { actions.save { container.settings.setGloballyPaused(true) } }
         }
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -387,21 +386,29 @@ private val withoutKeyboardLearning =
 private fun BackendChoices(form: BackendFormState) {
     val fields = form.fields
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.backend_choice))
-        OutlinedCard(Modifier.fillMaxWidth().selectableGroup()) {
-            RadioRow(
-                title = stringResource(R.string.backend_premium),
-                text = stringResource(R.string.backend_premium_text),
-                selected = fields.choice == BackendChoice.PREMIUM,
-                onSelect = { form.edit(fields.copy(choice = BackendChoice.PREMIUM)) },
-            )
-            RadioRow(
-                title = stringResource(R.string.backend_self_hosted),
-                text = stringResource(R.string.backend_self_hosted_text),
-                selected = fields.choice == BackendChoice.SELF_HOSTED,
-                onSelect = { form.edit(fields.copy(choice = BackendChoice.SELF_HOSTED)) },
-            )
-        }
+        SettingsGroup(
+            title = stringResource(R.string.backend_choice),
+            modifier = Modifier.selectableGroup(),
+            rows =
+                listOf(
+                    {
+                        RadioRow(
+                            title = stringResource(R.string.backend_premium),
+                            text = stringResource(R.string.backend_premium_text),
+                            selected = fields.choice == BackendChoice.PREMIUM,
+                            onSelect = { form.edit(fields.copy(choice = BackendChoice.PREMIUM)) },
+                        )
+                    },
+                    {
+                        RadioRow(
+                            title = stringResource(R.string.backend_self_hosted),
+                            text = stringResource(R.string.backend_self_hosted_text),
+                            selected = fields.choice == BackendChoice.SELF_HOSTED,
+                            onSelect = { form.edit(fields.copy(choice = BackendChoice.SELF_HOSTED)) },
+                        )
+                    },
+                ),
+        )
         if (form.showErrors && fields.choice == null) {
             Text(
                 stringResource(R.string.backend_choice_missing),
@@ -438,16 +445,20 @@ private fun ServerFields(form: BackendFormState) {
             stringResource(R.string.backend_http_text),
         )
     }
-    SectionTitle(stringResource(R.string.backend_auth))
-    OutlinedCard(Modifier.fillMaxWidth().selectableGroup()) {
-        AuthType.entries.forEach { authType ->
-            RadioRow(
-                title = stringResource(authType.label()),
-                selected = fields.authType == authType,
-                onSelect = { form.edit(fields.copy(authType = authType)) },
-            )
-        }
-    }
+    SettingsGroup(
+        title = stringResource(R.string.backend_auth),
+        modifier = Modifier.selectableGroup(),
+        rows =
+            AuthType.entries.map { authType ->
+                {
+                    RadioRow(
+                        title = stringResource(authType.label()),
+                        selected = fields.authType == authType,
+                        onSelect = { form.edit(fields.copy(authType = authType)) },
+                    )
+                }
+            },
+    )
 }
 
 @StringRes

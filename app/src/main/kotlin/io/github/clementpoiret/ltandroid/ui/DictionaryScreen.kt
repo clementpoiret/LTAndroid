@@ -24,13 +24,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -256,10 +257,17 @@ private fun WordsSection(state: DictionaryState) {
                 if (query.isNotEmpty()) AddWord(state, query, known)
             }
         }
-        items(visible, key = { it.id }) { WordRow(it, onRemove = { state.removeWord(it) }) }
+        items(visible, key = { it.id }) {
+            // While the list is searched, rows would slide about with every letter.
+            WordRow(it, if (query.isEmpty()) Modifier.animateItem() else Modifier, onRemove = { state.removeWord(it) })
+        }
         if (words.isEmpty() && query.isEmpty()) {
             item {
-                EmptyState(stringResource(R.string.dictionary_empty), stringResource(R.string.dictionary_empty_text))
+                EmptyState(
+                    stringResource(R.string.dictionary_empty),
+                    stringResource(R.string.dictionary_empty_text),
+                    Modifier.animateItem(),
+                )
             }
         }
     }
@@ -295,10 +303,11 @@ private fun AddWord(
 @Composable
 private fun WordRow(
     entry: DictionaryEntry,
+    modifier: Modifier,
     onRemove: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
@@ -325,22 +334,26 @@ private fun RulesSection(state: DictionaryState) {
                 EmptyState(
                     stringResource(R.string.dictionary_rules_empty),
                     stringResource(R.string.dictionary_rules_empty_text),
+                    Modifier.animateItem(),
                 )
             }
         }
-        items(rules) { RuleRow(it, onEnable = { state.enableRule(it) }) }
+        items(rules, key = { "${it.ruleId}|${it.scopePackage}" }) {
+            RuleRow(it, Modifier.animateItem(), onEnable = { state.enableRule(it) })
+        }
     }
 }
 
 @Composable
 private fun RuleRow(
     rule: DisabledRuleEntry,
+    modifier: Modifier,
     onEnable: () -> Unit,
 ) {
     val context = LocalContext.current
     val enableDescription = stringResource(R.string.dictionary_rule_enable_description, rule.ruleId)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -364,8 +377,9 @@ private fun RuleRow(
 private fun EmptyState(
     title: String,
     text: String,
+    modifier: Modifier,
 ) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         BodyText(text)
     }
@@ -392,7 +406,11 @@ private fun BackupCard(
     @StringRes text: Int,
     button: @Composable () -> Unit,
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = SettingsGroupShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle(stringResource(title))
             BodyText(stringResource(text))

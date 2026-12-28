@@ -8,10 +8,18 @@ import android.service.quicksettings.TileService
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -167,11 +175,6 @@ class MainActivity : ComponentActivity() {
 
         val container = (application as LTAndroidApplication).container
         setContent {
-            val secure = viewModel.route?.showsCredentials ?: true
-            SideEffect {
-                val flag = WindowManager.LayoutParams.FLAG_SECURE
-                window.setFlags(if (secure) flag else 0, flag)
-            }
             LTAndroidTheme { MainScreen(viewModel, container) }
         }
     }
@@ -209,6 +212,15 @@ private enum class Destination(
     DIAGNOSTICS(Route.DIAGNOSTICS, R.string.nav_diagnostics, Icons.Default.Info),
 }
 
+@Composable
+private fun SecureWindow(secure: Boolean) {
+    val window = checkNotNull(LocalActivity.current).window
+    SideEffect {
+        val flag = WindowManager.LayoutParams.FLAG_SECURE
+        window.setFlags(if (secure) flag else 0, flag)
+    }
+}
+
 /** Empty at first, because loading usually ends before anything could be read. */
 @Composable
 private fun LoadingScreen() {
@@ -240,11 +252,17 @@ private fun MainScreen(
     // Stays while the setup is shown, so that leaving it returns to the same scroll positions.
     val stateHolder = rememberSaveableStateHolder()
     when (val route = viewModel.route) {
-        null -> LoadingScreen()
-        Route.SETUP -> OnboardingScreen(viewModel, container, snackbarHostState)
+        null -> {
+            SecureWindow(true)
+            LoadingScreen()
+        }
+        Route.SETUP -> {
+            SecureWindow(true)
+            OnboardingScreen(viewModel, container, snackbarHostState)
+        }
         else ->
-            SettingsScaffold(route, viewModel::open, snackbarHostState) {
-                stateHolder.SaveableStateProvider(route) { SettingsScreen(route, viewModel, container) }
+            SettingsScaffold(route, viewModel::open, snackbarHostState) { shown ->
+                stateHolder.SaveableStateProvider(shown) { SettingsScreen(shown, viewModel, container) }
             }
     }
 }
@@ -277,8 +295,12 @@ private fun SettingsScaffold(
     route: Route,
     onOpen: (Route) -> Unit,
     snackbarHostState: SnackbarHostState,
-    content: @Composable () -> Unit,
+    content: @Composable (Route) -> Unit,
 ) {
+    val pages = updateTransition(route)
+    // The page that is left stays on screen until the transition has ended.
+    SecureWindow(pages.currentState.showsCredentials || pages.targetState.showsCredentials)
+
     val first = Destination.entries.first().route
     BackHandler(enabled = route != first) { onOpen(first) }
 
@@ -287,7 +309,7 @@ private fun SettingsScaffold(
         topBar = {
             if (!isKeyboardCrampingScreen) {
                 TopAppBar(
-                    title = { Text(stringResource(title)) },
+                    title = { ScreenTitle(title) },
                     windowInsets = barInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 )
             }
@@ -297,8 +319,21 @@ private fun SettingsScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
-        Box(Modifier.padding(padding)) { content() }
+        pages.AnimatedContent(Modifier.padding(padding)) { shown -> content(shown) }
     }
+}
+
+/** The old title is gone before the new one appears, because two words on top of each other are unreadable. */
+@Composable
+private fun ScreenTitle(
+    @StringRes title: Int,
+) {
+    AnimatedContent(
+        title,
+        transitionSpec = {
+            fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false)
+        },
+    ) { shown -> Text(stringResource(shown)) }
 }
 
 @Composable

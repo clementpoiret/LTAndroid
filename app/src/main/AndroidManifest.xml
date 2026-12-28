@@ -73,6 +73,7 @@
         <!-- Without an explicit mode Android may move the whole window up for the keyboard, which hides the title bar. -->
         <activity
             android:name=".ui.MainActivity"
+            android:enableOnBackInvokedCallback="true"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">

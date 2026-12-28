@@ -23,6 +23,7 @@ import io.github.clementpoiret.ltandroid.diagnostics.ServiceState
 import io.github.clementpoiret.ltandroid.overlay.OverlayHost
 import io.github.clementpoiret.ltandroid.policy.InputContext
 import io.github.clementpoiret.ltandroid.session.FsmState
+import io.github.clementpoiret.ltandroid.session.SessionUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ import java.io.PrintWriter
 
 private const val FIELD_CHECK_INTERVAL_MS = 500L
 private const val WINDOW_CHECK_INTERVAL_MS = 200L
+private const val CHECKING_HINT_DELAY_MS = 500L
 
 /** Android stores the enabled service by class name: renaming or moving this class disables it for every user. */
 class LTAndroidAccessibilityService :
@@ -91,7 +93,13 @@ class LTAndroidAccessibilityService :
 
         val host = OverlayHost(this, container, scope)
         overlay = host
-        scope.launch { controller.uiState.collect(host::render) }
+        scope.launch {
+            controller.uiState.collectLatest { state ->
+                // Most checks end sooner, and a spinner that only flashes distracts from typing.
+                if (state == SessionUiState.Checking && !host.isShowing) delay(CHECKING_HINT_DELAY_MS)
+                host.render(state)
+            }
+        }
 
         val sessionAttached =
             controller.diagnostics

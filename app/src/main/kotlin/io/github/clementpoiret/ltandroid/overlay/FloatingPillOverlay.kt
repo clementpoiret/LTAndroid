@@ -2,8 +2,20 @@ package io.github.clementpoiret.ltandroid.overlay
 
 import android.content.Context
 import android.view.MotionEvent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,11 +32,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
@@ -45,6 +62,10 @@ import io.github.clementpoiret.ltandroid.R
 import io.github.clementpoiret.ltandroid.session.SessionUiState
 import kotlin.math.abs
 import kotlin.math.hypot
+
+private const val FADE_IN_STIFFNESS = 1600f
+private const val FADE_OUT_STIFFNESS = 3800f
+private val Overshoot = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
 
 internal interface FloatingPillActions {
     fun onReview()
@@ -72,19 +93,40 @@ private class PillTap(
     val action: () -> Unit,
 )
 
+/** What the pill shows. A missing [label] means that a check is running. */
+private data class PillFace(
+    val icon: Painter,
+    val label: String?,
+    val confirms: Boolean = false,
+)
+
+private class PillContent(
+    val face: PillFace,
+    val description: String,
+    val tap: PillTap?,
+    val container: Color,
+    val announce: Boolean = true,
+)
+
 @Composable
 internal fun FloatingPill(
     state: SessionUiState,
     actions: FloatingPillActions,
 ) {
+    pillContent(state, actions)?.let { Pill(it, actions) }
+}
+
+@Composable
+private fun pillContent(
+    state: SessionUiState,
+    actions: FloatingPillActions,
+): PillContent? {
     val colors = MaterialTheme.colorScheme
-    when (state) {
-        SessionUiState.Hidden -> Unit
+    return when (state) {
+        SessionUiState.Hidden -> null
         SessionUiState.Checking ->
-            Pill(
-                actions = actions,
-                icon = null,
-                label = null,
+            PillContent(
+                face = PillFace(painterResource(R.drawable.ic_overlay_spelling), label = null),
                 description = stringResource(R.string.overlay_pill_checking),
                 tap = null,
                 container = colors.surfaceContainerHigh,
@@ -93,20 +135,16 @@ internal fun FloatingPill(
             )
         is SessionUiState.ManualPrompt -> {
             val check = stringResource(R.string.overlay_action_check)
-            Pill(
-                actions = actions,
-                icon = painterResource(R.drawable.ic_overlay_spelling),
-                label = check,
+            PillContent(
+                face = PillFace(painterResource(R.drawable.ic_overlay_spelling), check),
                 description = stringResource(R.string.overlay_pill_manual_prompt),
                 tap = PillTap(check, actions::onManualCheck),
                 container = colors.surfaceContainerHigh,
             )
         }
         is SessionUiState.Ready ->
-            Pill(
-                actions = actions,
-                icon = painterResource(R.drawable.ic_overlay_spelling),
-                label = state.matches.size.toString(),
+            PillContent(
+                face = PillFace(painterResource(R.drawable.ic_overlay_spelling), state.matches.size.toString()),
                 description =
                     pluralStringResource(R.plurals.overlay_pill_issues, state.matches.size, state.matches.size),
                 tap = PillTap(stringResource(R.string.overlay_action_review), actions::onReview),
@@ -114,10 +152,12 @@ internal fun FloatingPill(
             )
         is SessionUiState.ReadOnlyFallback -> {
             val count = state.matches.size
-            Pill(
-                actions = actions,
-                icon = painterResource(R.drawable.ic_overlay_copy),
-                label = if (count > 0) count.toString() else stringResource(R.string.overlay_action_copy),
+            PillContent(
+                face =
+                    PillFace(
+                        painterResource(R.drawable.ic_overlay_copy),
+                        if (count > 0) count.toString() else stringResource(R.string.overlay_action_copy),
+                    ),
                 description =
                     if (count > 0) {
                         pluralStringResource(R.plurals.overlay_pill_issues_copy, count, count)
@@ -130,10 +170,13 @@ internal fun FloatingPill(
         }
         is SessionUiState.AllClear -> {
             val undo = stringResource(R.string.overlay_action_undo)
-            Pill(
-                actions = actions,
-                icon = rememberVectorPainter(Icons.Default.Check),
-                label = if (state.undoAvailable) undo else stringResource(R.string.overlay_pill_no_issues),
+            PillContent(
+                face =
+                    PillFace(
+                        rememberVectorPainter(Icons.Default.Check),
+                        if (state.undoAvailable) undo else stringResource(R.string.overlay_pill_no_issues),
+                        confirms = true,
+                    ),
                 description =
                     stringResource(
                         if (state.undoAvailable) {
@@ -149,10 +192,8 @@ internal fun FloatingPill(
         is SessionUiState.Throttled -> {
             val retry = stringResource(R.string.overlay_action_retry)
             val seconds = state.retryAfterSeconds?.toInt()
-            Pill(
-                actions = actions,
-                icon = painterResource(R.drawable.ic_overlay_wait),
-                label = retry,
+            PillContent(
+                face = PillFace(painterResource(R.drawable.ic_overlay_wait), retry),
                 description =
                     if (seconds == null) {
                         stringResource(R.string.overlay_pill_throttled)
@@ -165,15 +206,16 @@ internal fun FloatingPill(
         }
         is SessionUiState.OfflineError -> {
             val retry = stringResource(R.string.overlay_action_retry)
-            Pill(
-                actions = actions,
-                icon =
-                    if (state.retryable) {
-                        painterResource(R.drawable.ic_overlay_offline)
-                    } else {
-                        rememberVectorPainter(Icons.Default.Warning)
-                    },
-                label = retry,
+            PillContent(
+                face =
+                    PillFace(
+                        if (state.retryable) {
+                            painterResource(R.drawable.ic_overlay_offline)
+                        } else {
+                            rememberVectorPainter(Icons.Default.Warning)
+                        },
+                        retry,
+                    ),
                 description =
                     stringResource(
                         if (state.retryable) R.string.overlay_pill_offline else R.string.overlay_pill_server_problem,
@@ -184,10 +226,8 @@ internal fun FloatingPill(
         }
         SessionUiState.AuthError -> {
             val signIn = stringResource(R.string.overlay_action_sign_in)
-            Pill(
-                actions = actions,
-                icon = rememberVectorPainter(Icons.Default.Lock),
-                label = signIn,
+            PillContent(
+                face = PillFace(rememberVectorPainter(Icons.Default.Lock), signIn),
                 description = stringResource(R.string.overlay_pill_auth_error),
                 tap = PillTap(signIn, actions::onSignIn),
                 container = colors.errorContainer,
@@ -196,16 +236,10 @@ internal fun FloatingPill(
     }
 }
 
-/** Shows a progress indicator in place of a missing [icon]. */
 @Composable
 private fun Pill(
+    content: PillContent,
     actions: FloatingPillActions,
-    icon: Painter?,
-    label: String?,
-    description: String,
-    tap: PillTap?,
-    container: Color,
-    announce: Boolean = true,
 ) {
     // Dragging and swiping are out of reach while a screen reader is on.
     val gestureAlternatives =
@@ -220,14 +254,18 @@ private fun Pill(
                 true
             }
         }
+    val color by animateColorAsState(content.container, spring(stiffness = FADE_IN_STIFFNESS))
+    val tap = content.tap
     Surface(
         // The pill sits where a swipe would otherwise mean "back".
         modifier = Modifier.systemGestureExclusion().padding(horizontal = 4.dp).minimumInteractiveComponentSize(),
         shape = CircleShape,
-        color = container,
+        color = color,
+        contentColor = contentColorFor(content.container),
         shadowElevation = 2.dp,
     ) {
-        Row(
+        AnimatedContent(
+            targetState = content.face,
             modifier =
                 Modifier
                     .then(
@@ -237,31 +275,56 @@ private fun Pill(
                             Modifier.clickable(onClickLabel = tap.label, role = Role.Button, onClick = tap.action)
                         },
                     ).clearAndSetSemantics {
-                        contentDescription = description
+                        contentDescription = content.description
                         // Voice control goes by the visible label.
-                        if (label != null) text = AnnotatedString(label)
+                        content.face.label?.let { text = AnnotatedString(it) }
                         customActions = gestureAlternatives
-                        if (announce) liveRegion = LiveRegionMode.Polite
+                        if (content.announce) liveRegion = LiveRegionMode.Polite
                     }.heightIn(min = 40.dp)
-                    .widthIn(min = 40.dp)
-                    .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon == null) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                    .widthIn(min = 40.dp),
+            contentAlignment = Alignment.Center,
+            transitionSpec = {
+                // The window follows the size of the pill, and moving it in every frame would make it stutter.
+                fadeIn(spring(stiffness = FADE_IN_STIFFNESS)) togetherWith
+                    fadeOut(spring(stiffness = FADE_OUT_STIFFNESS)) using SizeTransform { _, _ -> snap() }
+            },
+        ) { face -> PillFaceContent(face) }
+    }
+}
+
+@Composable
+private fun PillFaceContent(face: PillFace) {
+    Row(
+        modifier = Modifier.padding(horizontal = if (face.label == null) 8.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (face.label == null) {
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Icon(face.icon, contentDescription = null, modifier = Modifier.size(14.dp))
             }
-            if (label != null) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        } else {
+            val iconModifier = if (face.confirms) Modifier.springingUp() else Modifier
+            Icon(face.icon, contentDescription = null, modifier = iconModifier.size(20.dp))
+            Text(
+                text = face.label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+    }
+}
+
+/** Starts late enough to be seen, because the window itself fades in after the card has closed. */
+@Composable
+private fun Modifier.springingUp(): Modifier {
+    val scale = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { scale.animateTo(1f, tween(durationMillis = 300, delayMillis = 100, Overshoot)) }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
     }
 }
 

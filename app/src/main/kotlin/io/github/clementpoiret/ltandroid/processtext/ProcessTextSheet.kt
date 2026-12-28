@@ -1,5 +1,6 @@
 package io.github.clementpoiret.ltandroid.processtext
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -9,14 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -59,6 +58,7 @@ import io.github.clementpoiret.ltandroid.overlay.CorrectionCardState
 import io.github.clementpoiret.ltandroid.session.CheckPipeline
 import io.github.clementpoiret.ltandroid.session.GatewayError
 import io.github.clementpoiret.ltandroid.session.MatchProposal
+import io.github.clementpoiret.ltandroid.ui.barInsets
 import java.text.BreakIterator
 import java.text.NumberFormat
 
@@ -93,9 +93,7 @@ fun ProcessTextSheet(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    )
+                    .windowInsetsPadding(barInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     // Keeps some of the other app in view, both to recognise it and to tap on it.
                     .padding(top = if (isCompact) 0.dp else 56.dp)
                     .widthIn(max = 640.dp)
@@ -103,12 +101,16 @@ fun ProcessTextSheet(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
+            // The box outlives a change of the status, which the animation of its size needs.
             val content = @Composable { modifier: Modifier ->
-                SheetContent(viewModel, cardActions, readOnly, onAccept, onOpenApp, onClose, modifier)
+                Box(modifier.growingUpwards()) {
+                    SheetContent(viewModel, cardActions, readOnly, onAccept, onOpenApp, onClose)
+                }
             }
             val sheetModifier =
                 Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    // Not the keyboard: it belongs to the app behind and closes while the sheet opens.
+                    .windowInsetsPadding(barInsets.only(WindowInsetsSides.Bottom))
                     .padding(top = 24.dp, bottom = 8.dp)
             if (sideBySide) {
                 Row(sheetModifier) {
@@ -124,6 +126,9 @@ fun ProcessTextSheet(
         }
     }
 }
+
+/** Keeps the buttons where they are while the result takes the place of the progress indicator. */
+private fun Modifier.growingUpwards(): Modifier = animateContentSize(alignment = Alignment.BottomStart)
 
 @Composable
 private fun TitleAndDraft(
@@ -159,7 +164,6 @@ private fun SheetContent(
     onAccept: () -> Unit,
     onOpenApp: () -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier,
 ) {
     val isChanged = viewModel.isChanged
     val closeButton = @Composable { TextButton(onClose) { Text(stringResource(R.string.overlay_action_close)) } }
@@ -171,7 +175,6 @@ private fun SheetContent(
     when (val status = viewModel.status) {
         CheckStatus.Running ->
             Notice(
-                modifier = modifier,
                 message = { CheckingMessage() },
                 buttons = {
                     closeButton()
@@ -180,7 +183,6 @@ private fun SheetContent(
             )
         is CheckStatus.SetupRequired ->
             Notice(
-                modifier = modifier,
                 message = { SetupMessage(status.credentialsUnreadable) },
                 buttons = {
                     closeButton()
@@ -189,7 +191,6 @@ private fun SheetContent(
             )
         is CheckStatus.Failed ->
             Notice(
-                modifier = modifier,
                 message = { FailureMessage(status.error, viewModel.exceedsLimit) },
                 buttons = {
                     closeButton()
@@ -203,7 +204,7 @@ private fun SheetContent(
                 },
             )
         is CheckStatus.Finished ->
-            Suggestions(viewModel, status.matches, cardActions, modifier) {
+            Suggestions(viewModel, status.matches, cardActions) {
                 if (status.matches.isEmpty() && !isChanged) {
                     Button(onClose) { Text(stringResource(R.string.ui_done)) }
                 } else {
@@ -218,7 +219,6 @@ private fun Suggestions(
     viewModel: ProcessTextViewModel,
     matches: List<MatchProposal>,
     actions: CorrectionCardActions,
-    modifier: Modifier,
     button: @Composable () -> Unit,
 ) {
     val summary =
@@ -238,7 +238,7 @@ private fun Suggestions(
             ),
         actions = actions,
         // Announces the outcome of a check and of every correction to people who cannot see it.
-        modifier = modifier.semantics { paneTitle = summary },
+        modifier = Modifier.semantics { paneTitle = summary },
         footer = {
             if (viewModel.saveFailed) SaveFailedMessage()
             Buttons { button() }
@@ -249,11 +249,10 @@ private fun Suggestions(
 /** Only [message] scrolls, so that [buttons] stay within reach whatever the text size. */
 @Composable
 private fun Notice(
-    modifier: Modifier,
     message: @Composable () -> Unit,
     buttons: @Composable () -> Unit,
 ) {
-    Column(modifier) {
+    Column {
         Box(
             Modifier
                 .weight(1f, fill = false)

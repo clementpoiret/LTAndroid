@@ -7,6 +7,15 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +51,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,9 +99,8 @@ fun OnboardingScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            // Each page starts at its top instead of inheriting the scroll position of the previous one.
-            key(page) {
-                when (page) {
+            AnimatedContent(page, transitionSpec = { slideBetweenSteps() }) { shown ->
+                when (shown) {
                     SetupPage.BACKEND -> BackendPage(viewModel, configured)
                     SetupPage.APPS ->
                         AppAllowlistScreen(viewModel.apps, container, viewModel.actions) {
@@ -105,6 +112,13 @@ fun OnboardingScreen(
             }
         }
     }
+}
+
+private fun AnimatedContentTransitionScope<SetupPage>.slideBetweenSteps(): ContentTransform {
+    val towards = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
+    val enter = slideIntoContainer(towards, tween(300)) { it / 10 } + fadeIn(tween(210, delayMillis = 90))
+    val exit = slideOutOfContainer(towards, tween(300)) { it / 10 } + fadeOut(tween(90))
+    return enter togetherWith exit
 }
 
 @StringRes
@@ -129,6 +143,7 @@ private fun SetupTopBar(
 ) {
     val pageNumber = page.ordinal + 1
     val progress = stringResource(R.string.setup_progress, pageNumber, SetupPage.entries.size)
+    val shownProgress by animateFloatAsState(pageNumber.toFloat() / SetupPage.entries.size)
     Column {
         TopAppBar(
             title = { Text(stringResource(R.string.setup_title)) },
@@ -149,7 +164,7 @@ private fun SetupTopBar(
             windowInsets = barInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         )
         LinearProgressIndicator(
-            progress = { pageNumber.toFloat() / SetupPage.entries.size },
+            progress = { shownProgress },
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -187,12 +202,14 @@ private fun BackendPage(
     viewModel: MainViewModel,
     configured: Boolean,
 ) {
+    // Saving leads on to the next page. Showing its result here as well would make this page jump while it leaves.
+    val configuredBefore = remember { configured }
     ScrollingContent {
         PageTitle(stringResource(R.string.setup_backend_title))
         BodyText(stringResource(R.string.setup_backend_intro))
-        if (configured) SavedBackendNotice(viewModel.backend.saved)
+        if (configuredBefore) SavedBackendNotice(viewModel.backend.saved)
         BackendForm(viewModel.backend)
-        if (!configured) {
+        if (!configuredBefore) {
             TextButton(onClick = viewModel::openBackup) { Text(stringResource(R.string.setup_import)) }
         }
     }

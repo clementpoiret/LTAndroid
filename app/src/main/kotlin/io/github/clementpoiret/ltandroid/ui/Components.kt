@@ -7,6 +7,7 @@ import android.database.SQLException
 import android.net.Uri
 import android.provider.Settings
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -177,6 +181,34 @@ fun SectionTitle(
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
     )
+}
+
+val SettingsGroupShape = RoundedCornerShape(20.dp)
+
+/**
+ * Settings that belong together, with a gap between the rows. Rows must stay direct children of the group: with a
+ * container around each, screen readers could not tell the position of a choice in a `Modifier.selectableGroup()`.
+ */
+@Composable
+fun SettingsGroup(
+    title: String,
+    rows: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(title)
+        Column(
+            modifier
+                .fillMaxWidth()
+                .clip(SettingsGroupShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            rows.forEachIndexed { index, row ->
+                if (index > 0) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.background)
+                row()
+            }
+        }
+    }
 }
 
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -22,7 +23,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import io.github.clementpoiret.ltandroid.session.LanguageConfig
 import io.github.clementpoiret.ltandroid.session.LanguageResolver
 import io.github.clementpoiret.ltandroid.session.RuntimeSettings
 import io.github.clementpoiret.ltandroid.session.SettingsPort
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.text.Collator
@@ -152,47 +154,62 @@ fun CheckingSettingsScreen(state: CheckingSettingsState) {
     val automatic = settings.checkMode == CheckMode.AUTO
 
     ScrollingContent {
-        SectionTitle(stringResource(R.string.checking_mode))
-        OutlinedCard(Modifier.fillMaxWidth().selectableGroup()) {
-            RadioRow(
-                title = stringResource(R.string.checking_mode_auto),
-                text = stringResource(R.string.checking_mode_auto_text),
-                selected = automatic,
-                onSelect = { state.update { it.copy(checkMode = CheckMode.AUTO) } },
-            )
-            RadioRow(
-                title = stringResource(R.string.checking_mode_manual),
-                text = stringResource(R.string.checking_mode_manual_text),
-                selected = !automatic,
-                onSelect = { state.update { it.copy(checkMode = CheckMode.MANUAL) } },
-            )
-        }
-
-        SectionTitle(stringResource(R.string.checking_language_section))
+        SettingsGroup(
+            title = stringResource(R.string.checking_mode),
+            modifier = Modifier.selectableGroup(),
+            rows =
+                listOf(
+                    {
+                        RadioRow(
+                            title = stringResource(R.string.checking_mode_auto),
+                            text = stringResource(R.string.checking_mode_auto_text),
+                            selected = automatic,
+                            onSelect = { state.update { it.copy(checkMode = CheckMode.AUTO) } },
+                        )
+                    },
+                    {
+                        RadioRow(
+                            title = stringResource(R.string.checking_mode_manual),
+                            text = stringResource(R.string.checking_mode_manual_text),
+                            selected = !automatic,
+                            onSelect = { state.update { it.copy(checkMode = CheckMode.MANUAL) } },
+                        )
+                    },
+                ),
+        )
         LanguageRows(settings.languageConfig, onOpen = { dialog = it })
 
-        SectionTitle(stringResource(R.string.checking_timing))
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            ValueRow(
-                stringResource(R.string.checking_delimiter_delay),
-                stringResource(R.string.checking_milliseconds, settings.delimiterDebounceMs),
-                enabled = automatic,
-            ) { dialog = CheckingDialog.DELIMITER_DELAY }
-            ValueRow(
-                stringResource(R.string.checking_composing_delay),
-                stringResource(R.string.checking_milliseconds, settings.composingDebounceMs),
-                enabled = automatic,
-            ) { dialog = CheckingDialog.COMPOSING_DELAY }
-            ValueRow(
-                stringResource(R.string.checking_min_length),
-                if (settings.minAutoCheckChars == 0) {
-                    stringResource(R.string.checking_min_length_any)
-                } else {
-                    val length = settings.minAutoCheckChars
-                    pluralStringResource(R.plurals.checking_characters, length, length)
-                },
-            ) { dialog = CheckingDialog.MIN_LENGTH }
-        }
+        SettingsGroup(
+            title = stringResource(R.string.checking_timing),
+            rows =
+                listOf(
+                    {
+                        ValueRow(
+                            stringResource(R.string.checking_delimiter_delay),
+                            stringResource(R.string.checking_milliseconds, settings.delimiterDebounceMs),
+                            enabled = automatic,
+                        ) { dialog = CheckingDialog.DELIMITER_DELAY }
+                    },
+                    {
+                        ValueRow(
+                            stringResource(R.string.checking_composing_delay),
+                            stringResource(R.string.checking_milliseconds, settings.composingDebounceMs),
+                            enabled = automatic,
+                        ) { dialog = CheckingDialog.COMPOSING_DELAY }
+                    },
+                    {
+                        ValueRow(
+                            stringResource(R.string.checking_min_length),
+                            if (settings.minAutoCheckChars == 0) {
+                                stringResource(R.string.checking_min_length_any)
+                            } else {
+                                val length = settings.minAutoCheckChars
+                                pluralStringResource(R.plurals.checking_characters, length, length)
+                            },
+                        ) { dialog = CheckingDialog.MIN_LENGTH }
+                    },
+                ),
+        )
     }
 
     dialog?.let { CheckingDialogContent(it, settings, state, onDismiss = { dialog = null }) }
@@ -203,22 +220,33 @@ private fun LanguageRows(
     config: LanguageConfig,
     onOpen: (CheckingDialog) -> Unit,
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        ValueRow(stringResource(R.string.checking_language), languageLabel(config.language)) {
-            onOpen(CheckingDialog.LANGUAGE)
-        }
-        ValueRow(
-            stringResource(R.string.checking_variants),
-            config.preferredVariants
-                .map { languageLabel(it) }
-                .joinToString()
-                .ifEmpty { stringResource(R.string.checking_variants_none) },
-        ) { onOpen(CheckingDialog.VARIANTS) }
-        ValueRow(
-            stringResource(R.string.checking_mother_tongue),
-            config.motherTongue?.let { languageLabel(it) } ?: stringResource(R.string.checking_mother_tongue_none),
-        ) { onOpen(CheckingDialog.MOTHER_TONGUE) }
-    }
+    SettingsGroup(
+        title = stringResource(R.string.checking_language_section),
+        rows =
+            listOf(
+                {
+                    ValueRow(stringResource(R.string.checking_language), languageLabel(config.language)) {
+                        onOpen(CheckingDialog.LANGUAGE)
+                    }
+                },
+                {
+                    ValueRow(
+                        stringResource(R.string.checking_variants),
+                        config.preferredVariants
+                            .map { languageLabel(it) }
+                            .joinToString()
+                            .ifEmpty { stringResource(R.string.checking_variants_none) },
+                    ) { onOpen(CheckingDialog.VARIANTS) }
+                },
+                {
+                    ValueRow(
+                        stringResource(R.string.checking_mother_tongue),
+                        config.motherTongue?.let { languageLabel(it) }
+                            ?: stringResource(R.string.checking_mother_tongue_none),
+                    ) { onOpen(CheckingDialog.MOTHER_TONGUE) }
+                },
+            ),
+    )
 }
 
 @Composable
@@ -268,10 +296,7 @@ private fun CheckingDialogContent(
                     listOf(LanguageOption(LanguageResolver.AUTO, stringResource(R.string.checking_language_auto))),
                 tags = LANGUAGE_TAGS,
                 selected = listOf(languages.language),
-                onChoose = { tag ->
-                    onDismiss()
-                    state.updateLanguages { it.copy(language = tag ?: LanguageResolver.AUTO) }
-                },
+                onChoose = { tag -> state.updateLanguages { it.copy(language = tag ?: LanguageResolver.AUTO) } },
                 onDismiss = onDismiss,
             )
         CheckingDialog.VARIANTS ->
@@ -295,10 +320,7 @@ private fun CheckingDialogContent(
                 leading = listOf(LanguageOption(null, stringResource(R.string.checking_mother_tongue_none))),
                 tags = LANGUAGE_TAGS,
                 selected = listOf(languages.motherTongue),
-                onChoose = { tag ->
-                    onDismiss()
-                    state.updateLanguages { it.copy(motherTongue = tag) }
-                },
+                onChoose = { tag -> state.updateLanguages { it.copy(motherTongue = tag) } },
                 onDismiss = onDismiss,
             )
     }
@@ -383,7 +405,7 @@ class LanguageOption(
 
 /**
  * Lists [leading] and [tags] with a search field that also accepts other language codes. With [variantsOnly] several
- * entries can be selected and codes need a region.
+ * entries can be selected and codes need a region. Otherwise the sheet closes after a choice.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -397,6 +419,13 @@ fun LanguageSheet(
     leading: List<LanguageOption> = emptyList(),
     variantsOnly: Boolean = false,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
+    val choose = { tag: String? ->
+        onChoose(tag)
+        if (!variantsOnly) close()
+    }
     var search by remember { mutableStateOf("") }
     val query = search.trim()
     val options =
@@ -418,7 +447,9 @@ fun LanguageSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // The full list would otherwise reach the top edge, with its handle under the camera.
+        modifier = Modifier.statusBarsPadding(),
+        sheetState = sheetState,
     ) {
         LazyColumn(Modifier.imePadding()) {
             item {
@@ -429,7 +460,7 @@ fun LanguageSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SectionTitle(title, Modifier.weight(1f))
                         if (variantsOnly) {
-                            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_done)) }
+                            TextButton(onClick = close) { Text(stringResource(R.string.ui_done)) }
                         }
                     }
                     if (text != null) BodyText(text)
@@ -444,13 +475,13 @@ fun LanguageSheet(
                         multiple = variantsOnly,
                         onClick = {
                             search = ""
-                            onChoose(newCode)
+                            choose(newCode)
                         },
                     )
                 }
             }
             items(visible, key = { it.tag.orEmpty() }) { option ->
-                LanguageRow(option, option.tag in selected, variantsOnly) { onChoose(option.tag) }
+                LanguageRow(option, option.tag in selected, variantsOnly) { choose(option.tag) }
             }
             if (visible.isEmpty() && newCode == null) {
                 item { BodyText(stringResource(R.string.language_none_found, query), Modifier.padding(16.dp)) }
