@@ -23,6 +23,10 @@ You turn the service **LTAndroid writing assistant** on and off in Android's set
 - notice when you leave the text field
 - ask Android whether the field in use is marked as sensitive
 
+Some apps, such as those built with Jetpack Compose, may not tell Android which field is in use. In an app that you
+allow, LTAndroid then goes through the elements of that screen to find the field. Android's answers include the text of
+these elements. LTAndroid does not look at it and drops it after the search.
+
 While checking runs, Android tells LTAndroid about every text field that you enter: which app it belongs to and what
 kind of field it is. LTAndroid needs this to decide. In an app that is not allowed, it reads no text and does not record
 the name of the app.

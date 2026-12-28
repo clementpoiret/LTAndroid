@@ -152,7 +152,7 @@ class SystemContextInspectorTest {
         val verdicts =
             listOf(prose, maskedProse, prose, unmaskedPassword).map {
                 service.focusedNode = it
-                inspector.isFocusedNodeSensitive(service)
+                inspector.isFocusedNodeSensitive(service, isWebPage = false)
             }
 
         assertEquals(listOf(false, true, false, true), verdicts)
@@ -160,7 +160,7 @@ class SystemContextInspectorTest {
 
     @Test
     fun `treats a focused field that Android keeps hidden as sensitive`() {
-        assertTrue(inspector.isFocusedNodeSensitive(FakeService()))
+        assertTrue(inspector.isFocusedNodeSensitive(FakeService(), isWebPage = false))
     }
 
     @Test
@@ -169,16 +169,109 @@ class SystemContextInspectorTest {
         service.focusedNode = FakeNode(password = false, type = InputType.TYPE_CLASS_TEXT)
         service.lookupsBeforeFocusSettles = 2
 
-        assertFalse(inspector.isFocusedNodeSensitive(service))
+        assertFalse(inspector.isFocusedNodeSensitive(service, isWebPage = false))
     }
 
     @Test
     fun `looks only once at an app that does not respond`() {
         val service = FakeService()
-        service.lookupDurationMs = 600
+        service.lookupDurationMs = 1_100
 
-        assertTrue(inspector.isFocusedNodeSensitive(service))
+        assertTrue(inspector.isFocusedNodeSensitive(service, isWebPage = false))
         assertEquals(1, service.lookups)
+    }
+
+    @Test
+    fun `judges the focused field inside a view that Android reports in its place`() {
+        val prose = FakeNode(password = false, type = InputType.TYPE_CLASS_TEXT)
+        val password = FakeNode(password = true, type = InputType.TYPE_CLASS_TEXT)
+
+        val verdicts =
+            listOf(prose, password).map { field ->
+                val unnamedField = FakeNode(password = true, hasFocus = false)
+                val row = FakeNode(hasFocus = false, children = listOf(unnamedField, null, field))
+                val service = FakeService()
+                service.focusedNode = FakeNode(hasFocus = false, children = listOf(FakeNode(hasFocus = false), row))
+                inspector.isFocusedNodeSensitive(service, isWebPage = false)
+            }
+
+        assertEquals(listOf(false, true), verdicts)
+    }
+
+    @Test
+    fun `treats the field as sensitive when nothing inside the reported view has the focus`() {
+        val service = FakeService()
+        service.focusedNode = FakeNode(hasFocus = false, children = listOf(FakeNode(hasFocus = false), null))
+
+        assertTrue(inspector.isFocusedNodeSensitive(service, isWebPage = false))
+    }
+
+    @Test
+    fun `judges the focused field next to an element that Android still reports after the focus has moved on`() {
+        val prose = FakeNode()
+        val password = FakeNode(password = true)
+
+        val verdicts =
+            listOf(prose, password, null).map { field ->
+                val previousField = FakeNode(hasFocus = false)
+                val rows = listOf(previousField, field).map { FakeNode(hasFocus = false, children = listOf(it)) }
+                FakeNode(hasFocus = false, children = rows)
+                val service = FakeService()
+                service.focusedNode = previousField
+                inspector.isFocusedNodeSensitive(service, isWebPage = false)
+            }
+
+        assertEquals(listOf(false, true, true), verdicts)
+    }
+
+    @Test
+    fun `does not mistake the focus inside a web page for that of the app around it`() {
+        val webPage = FakeNode(hasFocus = false, children = listOf(FakeNode()), name = "android.webkit.WebView")
+        val service = FakeService()
+        service.focusedNode = FakeNode(hasFocus = false, children = listOf(webPage))
+
+        assertTrue(inspector.isFocusedNodeSensitive(service, isWebPage = false))
+    }
+
+    @Test
+    fun `finds the field once the app has noticed the focus`() {
+        val service = FakeService()
+        val field = FakeNode(hasFocus = false)
+        service.focusedNode = FakeNode(hasFocus = false, children = listOf(field))
+        service.onLookup = { lookups -> field.hasFocus = lookups == 3 }
+
+        assertFalse(inspector.isFocusedNodeSensitive(service, isWebPage = false))
+    }
+
+    @Test
+    fun `accepts a web page that does not say which of its fields has the focus`() {
+        val service = FakeService()
+        service.focusedNode = FakeNode(hasFocus = false)
+
+        assertFalse(inspector.isFocusedNodeSensitive(service, isWebPage = true))
+        assertTrue(inspector.isFocusedNodeSensitive(FakeService(), isWebPage = true))
+    }
+
+    @Test
+    fun `stops searching a view whose app answers too slowly`() {
+        val service = FakeService()
+        val children = List(100) { FakeNode(hasFocus = false) }
+        val view = FakeNode(hasFocus = false, children = children, childLookupMs = 100)
+        service.focusedNode = view
+
+        assertTrue(inspector.isFocusedNodeSensitive(service, isWebPage = false))
+        assertTrue("${view.childLookups} lookups", view.childLookups <= 10)
+    }
+
+    @Test
+    fun `keeps no element of the searched view`() {
+        for (found in listOf(true, false)) {
+            val service = FakeService()
+            service.focusedNode = FakeNode(hasFocus = false, children = listOf(FakeNode(hasFocus = found)))
+
+            assertEquals(!found, inspector.isFocusedNodeSensitive(service, isWebPage = false))
+            assertTrue("found: $found", service.isCacheEmpty)
+        }
     }
 
     @Test
@@ -244,12 +337,38 @@ class SystemContextInspectorTest {
 }
 
 private class FakeNode(
-    private val password: Boolean,
-    private val type: Int,
+    private val password: Boolean = false,
+    private val type: Int = InputType.TYPE_CLASS_TEXT,
+    var hasFocus: Boolean = true,
+    private val children: List<FakeNode?> = emptyList(),
+    private val childLookupMs: Long = 0,
+    private val name: String = "android.view.View",
 ) : AccessibilityNodeInfo() {
+    var childLookups = 0
+    private var parentNode: FakeNode? = null
+
+    init {
+        children.forEach { it?.parentNode = this }
+    }
+
+    override fun getClassName() = name
+
+    override fun getParent() = parentNode
+
     override fun isPassword() = password
 
     override fun getInputType() = type
+
+    override fun isFocused() = hasFocus
+
+    override fun getChildCount() = children.size
+
+    /** Null for a child that is gone or that the app keeps to itself. */
+    override fun getChild(index: Int): AccessibilityNodeInfo? {
+        childLookups++
+        Thread.sleep(childLookupMs)
+        return children[index]
+    }
 }
 
 /** Follows the framework in answering from its node cache, which only events that this app does not request would update. */
@@ -258,10 +377,13 @@ private class FakeService : AccessibilityService() {
     var lookupsBeforeFocusSettles = 0
     var lookupDurationMs = 0L
     var lookups = 0
+    var onLookup: (Int) -> Unit = {}
     private var cachedNode: AccessibilityNodeInfo? = null
+    val isCacheEmpty get() = cachedNode == null
 
     override fun findFocus(focus: Int): AccessibilityNodeInfo? {
         lookups++
+        onLookup(lookups)
         Thread.sleep(lookupDurationMs)
         if (lookupsBeforeFocusSettles > 0) {
             lookupsBeforeFocusSettles--

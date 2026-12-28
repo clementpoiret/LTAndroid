@@ -218,7 +218,7 @@ It sets these variables:
 | `:app` | `ProcessTextActivityTest` | The text-selection page while checking is paused |
 
 `EndToEndOverlayTest` needs Gboard and the test harness. It replaces the settings of the debug app while it runs.
-Afterwards Gradle uninstalls the debug app together with its settings. Its test for data-sensitive fields runs on
+Afterwards Gradle uninstalls the debug app together with its settings. Its tests for data-sensitive fields run on
 Android 14 or newer only.
 
 ## Test harness
@@ -231,10 +231,11 @@ Android 14 or newer only.
 | :-- | :-- |
 | `NATIVE` | Text, password, number, incognito, and on Android 14 or newer a data-sensitive field |
 | `NO_OFFSET` | A text field that reports neither the position of its text nor the cursor |
-| `COMPOSE` | A Compose text field |
+| `COMPOSE` | A Compose text field, and on Android 14 or newer a data-sensitive one |
 | `WEB` | A web page with a text area, a password field and a rich-text editor that contains a mention |
 
-The string extra `tab` selects a tab at the start:
+The string extra `tab` selects a tab at the start. With `--ez focused true` the text field of the `COMPOSE` tab has the
+focus from the start:
 
 ```sh
 adb shell am start -n io.github.clementpoiret.ltandroid.testharness/.HarnessActivity --es tab WEB

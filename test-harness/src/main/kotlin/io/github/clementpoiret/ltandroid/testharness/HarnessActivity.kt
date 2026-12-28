@@ -17,22 +17,31 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** One editor family per tab. Select a tab with its button or by launching with the [EXTRA_TAB] string extra. */
+/**
+ * One editor family per tab. Select a tab with its button or by launching with the [EXTRA_TAB] string extra. With the
+ * [EXTRA_FOCUSED] boolean extra the Compose text field has the focus from the start.
+ */
 class HarnessActivity : ComponentActivity() {
     private lateinit var content: FrameLayout
 
@@ -77,7 +86,7 @@ class HarnessActivity : ComponentActivity() {
             when (tab) {
                 Tab.NATIVE -> nativeFields()
                 Tab.NO_OFFSET -> field(NoOffsetEditText(this), "no-offset", PROSE)
-                Tab.COMPOSE -> composeField()
+                Tab.COMPOSE -> composeFields()
                 Tab.WEB -> webEditor()
             },
         )
@@ -120,23 +129,44 @@ class HarnessActivity : ComponentActivity() {
             contentDescription = description
         }
 
-    private fun composeField(): View =
+    private fun composeFields(): View =
         ComposeView(this).apply {
             setContent {
-                var text by remember { mutableStateOf("") }
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .border(1.dp, Color.Gray)
-                            .padding(8.dp)
-                            .semantics { contentDescription = "compose-prose" },
-                )
+                Column {
+                    ComposeField("compose-prose", focused = intent.getBooleanExtra(EXTRA_FOCUSED, false))
+                    // Before Android 14 Compose does not hide such a field from any service.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        ComposeField("compose-data-sensitive", sensitive = true)
+                    }
+                }
             }
         }
+
+    @Composable
+    private fun ComposeField(
+        description: String,
+        sensitive: Boolean = false,
+        focused: Boolean = false,
+    ) {
+        var text by remember { mutableStateOf("") }
+        val focusRequester = remember { FocusRequester() }
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, Color.Gray)
+                    .padding(8.dp)
+                    .focusRequester(focusRequester)
+                    .semantics {
+                        contentDescription = description
+                        isSensitiveData = sensitive
+                    },
+        )
+        LaunchedEffect(Unit) { if (focused) focusRequester.requestFocus() }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun webEditor(): View =
@@ -149,6 +179,7 @@ class HarnessActivity : ComponentActivity() {
 
     private companion object {
         const val EXTRA_TAB = "tab"
+        const val EXTRA_FOCUSED = "focused"
         const val PROSE =
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }

@@ -117,8 +117,8 @@ Once for each phone:
 
 - [ ] A draft longer than 5,000 characters is checked around the cursor, without cutting a sentence.
 - [ ] Signal with **Incognito Keyboard** turned on is skipped, and the Diagnostics page explains why.
-- [ ] On Android 14 or newer, a field marked `accessibilityDataSensitive` is skipped. The [test
-      harness](../reference/build-and-scripts.md#test-harness) has one.
+- [ ] On Android 14 or newer, both data-sensitive fields of the [test
+      harness](../reference/build-and-scripts.md#test-harness) are skipped, the native one and the Compose one.
 - [ ] The Quick Settings tile pauses and resumes, and its subtitle follows. `dormantProfile` is `true` while paused. A
       long press opens the Diagnostics page.
 - [ ] **Check with LanguageTool** works from a text selection while checking is paused.

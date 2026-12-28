@@ -29,7 +29,9 @@ When you turn the service on, Android allows more than LTAndroid uses. You canno
 source code is open. LTAndroid
 
 - reads text only in apps that you allow
-- reads only the field in which you write, not the rest of the screen
+- uses only the text of the field in which you write. In some apps it has to
+  [go through the other elements of the screen](../reference/permissions-and-stored-data.md#accessibility-service) to
+  find that field
 - asks Android to stop reporting text fields while checking is paused or cannot run
 - tells Android that it is not a tool for people with disabilities, so that Android 14 and later hides from it what
   apps mark as sensitive

@@ -19,7 +19,11 @@ import io.github.clementpoiret.ltandroid.policy.InputContext
 import io.github.clementpoiret.ltandroid.policy.SecurityPackages
 
 private const val FOCUS_RETRY_DELAY_MS = 50L
-private const val FOCUS_TIMEOUT_NS = 500_000_000L
+
+/** Compose leaves out a field for the 700 ms in which the previous screen fades away on top of it. */
+private const val FOCUS_TIMEOUT_NS = 1_000_000_000L
+private const val SEARCH_TIMEOUT_NS = 500_000_000L
+private const val WEB_VIEW = "android.webkit.WebView"
 private const val CRASH_CIRCUIT_EXITS = 3
 private const val CRASH_CIRCUIT_WINDOW_MS = 60_000L
 
@@ -36,17 +40,50 @@ class SystemContextInspector(
      * Android hides fields that an app marks as sensitive from this service, so a focused field that stays invisible
      * counts as sensitive. Focus may still be settling when input starts, hence the repeated look.
      */
-    fun isFocusedNodeSensitive(service: AccessibilityService): Boolean {
+    fun isFocusedNodeSensitive(
+        service: AccessibilityService,
+        isWebPage: Boolean,
+    ): Boolean {
         val start = System.nanoTime()
         // Limited by time: each look waits for seconds when the app does not respond, and every other command waits along.
         while (System.nanoTime() - start < FOCUS_TIMEOUT_NS) {
             // The framework answers from a node cache that nothing this app listens to updates on a focus change.
             service.clearCache()
             val node = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            if (node != null) return isSensitive(node)
+            // A web view that is not hidden may answer for its page without ever naming the field.
+            if (node != null && (node.isFocused || isWebPage)) return isSensitive(node)
+            val field = node?.let(::findFocusNear)
+            if (field != null) {
+                service.clearCache()
+                return isSensitive(field)
+            }
             Thread.sleep(FOCUS_RETRY_DELAY_MS)
         }
+        // As after a successful search: the elements that came along hold text of the app.
+        service.clearCache()
         return true
+    }
+
+    /**
+     * An app that draws its own elements answers with an element that does not have the focus if the focused one is
+     * hidden, but also if it has not noticed the focus yet. Compose only notices it in some cases before it is asked for
+     * the focused element. The search widens step by step, because that element is usually close.
+     */
+    private fun findFocusNear(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val start = System.nanoTime()
+
+        fun search(parent: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            for (index in 0 until parent.childCount) {
+                if (System.nanoTime() - start >= SEARCH_TIMEOUT_NS) return null
+                val child = parent.getChild(index) ?: continue
+                // A web page has a focused element of its own even while the focus is elsewhere.
+                if (child.className?.toString() == WEB_VIEW) continue
+                val focused = if (child.isFocused) child else search(child)
+                if (focused != null) return focused
+            }
+            return null
+        }
+        return generateSequence(node) { it.parent }.firstNotNullOfOrNull(::search)
     }
 
     private fun isSensitive(node: AccessibilityNodeInfo): Boolean =

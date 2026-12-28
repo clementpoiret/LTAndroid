@@ -16,7 +16,7 @@ the first one that applies counts. If none applies, the field is checked.
 | 7 | it is made for a password, number, PIN, phone number, date, time, web address or e-mail address, or is of an unknown kind | "it asked for a password, number, phone number, date, e-mail or web address" |
 | 8 | the app asks keyboards not to learn from it | "the app marked it as private" |
 | 9 | Android reports it as a password field or, on Android 14 and later, as sensitive | "the app marked it as sensitive or hides it from accessibility services" |
-| 10 | it stays invisible to accessibility services for half a second | the same text as rule 9 |
+| 10 | it stays invisible to accessibility services for a second | the same text as rule 9 |
 
 Allowing an app affects rule 5 only. No setting turns off rules 4 and 6 to 10.
 
@@ -28,6 +28,7 @@ Allowing an app affects rule 5 only. No setting turns off rules 4 and 6 to 10.
   settings and saved passwords, fall under rule 4.
 - Rule 8 covers private tabs of browsers that mark them this way, and Signal while its "Incognito Keyboard" setting is
   on. LTAndroid cannot recognise a private tab that is not marked.
+- In apps built with Jetpack Compose, rule 9 counts a mark on the text field itself, but not one on an element around it.
 - Rule 10 also skips the few editors without support for accessibility services.
 - Fields for names, postal addresses and e-mail subjects count as normal text and are checked.
 - LTAndroid goes by what an app or a web page says about its field. A field for a card number or a one-time code that is

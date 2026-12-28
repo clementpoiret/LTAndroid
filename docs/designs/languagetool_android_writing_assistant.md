@@ -199,7 +199,7 @@ Because `android.accessibilityservice.InputMethod.AccessibilityInputConnection` 
 7.  `!context.isEditable` -> `DENIED_NOT_EDITABLE`.
 8.  `context.fieldKind != FieldKind.PROSE` (`PASSWORD`, `NUMBER`, `PHONE`, `DATETIME`, `URI`, `EMAIL`, and fail-closed `UNKNOWN`) -> `DENIED_SENSITIVE_INPUT_TYPE`.
 9.  `context.noPersonalizedLearning` (`IME_FLAG_NO_PERSONALIZED_LEARNING` — incognito browser tabs and Signal Incognito Keyboard) -> `DENIED_INCOGNITO_IME_FLAG`.
-10. `isNodeSensitive()` (evaluated lazily via `findFocus(FOCUS_INPUT)`; Android 14+ hides `accessibilityDataSensitive="yes"` views from the service instead of flagging them, so a focused node that is still not found after a brief retry counts as sensitive) -> `DENIED_NODE_SENSITIVE`; otherwise `ALLOWED`.
+10. `isNodeSensitive()` (evaluated lazily via `findFocus(FOCUS_INPUT)`; Android 14+ hides `accessibilityDataSensitive="yes"` views from the service instead of flagging them. For a hidden Compose field, Android answers with a node that does not have the focus, as it also does for a visible one that was focused from the start. Outside web pages, the focused node is therefore searched for near a reported node without focus. A focused node that is still not found after a brief retry counts as sensitive) -> `DENIED_NODE_SENSITIVE`; otherwise `ALLOWED`.
 
 ### 5. Unified LanguageTool Transport, Markup Masking & Pacing (`:lt-transport` & `:session-core`)
 

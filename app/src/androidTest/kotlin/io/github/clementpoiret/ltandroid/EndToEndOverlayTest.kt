@@ -247,6 +247,13 @@ class EndToEndOverlayTest {
     @Test
     fun correctsComposeField() = assertCorrected(COMPOSE_TAB, COMPOSE)
 
+    /** Looking for the field on the screen would tell Compose where the focus is, so this only waits. */
+    @Test
+    fun readsComposeFieldThatIsFocusedFromTheStart() {
+        shell("am start -W -S -n $HARNESS/.HarnessActivity --es tab $COMPOSE_TAB --ez focused true")
+        awaitState("an open field") { it.sessionId != null }
+    }
+
     @Test
     fun correctsWebTextArea() = assertCorrected(WEB_TAB, WEB_TEXT_AREA)
 
@@ -278,6 +285,11 @@ class EndToEndOverlayTest {
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun ignoresFieldsThatAndroidHidesFromServices() =
         assertIgnored(NATIVE_TAB, PROSE, DATA_SENSITIVE, GateVerdict.DENIED_NODE_SENSITIVE)
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun ignoresFieldsThatComposeHidesFromServices() =
+        assertIgnored(COMPOSE_TAB, COMPOSE, COMPOSE_DATA_SENSITIVE, GateVerdict.DENIED_NODE_SENSITIVE)
 
     @Test
     fun checksOnlyWebPagesInBrowserThatFillsInPasswords() {
@@ -745,6 +757,10 @@ class EndToEndOverlayTest {
         val DATA_SENSITIVE: BySelector = By.desc("native-data-sensitive")
         val NO_OFFSET: BySelector = By.desc("no-offset")
         val COMPOSE: BySelector = By.clazz(EditText::class.java)
+
+        /** Compose puts the description of a text field on an element of its own inside the field. */
+        val COMPOSE_DATA_SENSITIVE: BySelector =
+            By.clazz(EditText::class.java).hasChild(By.desc("compose-data-sensitive"))
         val WEB_TEXT_AREA: BySelector = By.hint("web-textarea")
         val WEB_PASSWORD: BySelector = By.hint("web-password")
         val WEB_RICH_TEXT: BySelector = By.hint("web-rich")
