@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLProtocolException
-import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.resume
 import kotlin.time.measureTimedValue
 
 private const val PREMIUM_BASE_URL = "https://api.languagetoolplus.com"
@@ -297,10 +297,11 @@ private suspend fun Call.awaitExchange(): Exchange =
         continuation.invokeOnCancellation { cancel() }
         enqueue(
             object : Callback {
+                // Coroutines may rethrow a copy of an exception, without the failures attached to it.
                 override fun onFailure(
                     call: Call,
                     e: IOException,
-                ) = continuation.resumeWithException(e)
+                ) = continuation.resume(Exchange(GatewayResult.Failure(e.toGatewayError()), httpStatus = null))
 
                 // Anything thrown from here would never reach the coroutine and leave it suspended forever.
                 override fun onResponse(
@@ -314,7 +315,7 @@ private suspend fun Call.awaitExchange(): Exchange =
 /** Leaves error bodies unread: they are often proxy pages, and servers may cut the connection while sending them. */
 private fun Response.toGatewayResult(): GatewayResult =
     when (code) {
-        in 200..299 -> body!!.toCheckResult()
+        in 200..299 -> body.toCheckResult()
         in 300..399 -> GatewayResult.Failure(GatewayError.RedirectBlocked)
         401, 403 -> GatewayResult.Failure(GatewayError.AuthFailed)
         413 -> GatewayResult.Failure(GatewayError.PayloadTooLarge)
@@ -348,12 +349,16 @@ private fun ResponseBody.toCheckResult(): GatewayResult {
 }
 
 internal fun IOException.toGatewayError(): GatewayError =
-    when (this) {
-        is UnknownHostException -> GatewayError.DnsFailure
-        // A plain SSLException is not listed: Android throws it when an established connection drops.
-        is SSLHandshakeException, is SSLPeerUnverifiedException, is SSLProtocolException -> GatewayError.TlsError
+    when {
+        this is UnknownHostException -> GatewayError.DnsFailure
+        // When every address of a server fails, OkHttp throws the first failure and attaches the others to it.
+        isTlsFailure() || suppressedExceptions.any { it.isTlsFailure() } -> GatewayError.TlsError
         else -> GatewayError.ConnectTimeout
     }
+
+/** A plain SSLException is not one: Android throws it when an established connection drops. */
+private fun Throwable.isTlsFailure() =
+    this is SSLHandshakeException || this is SSLPeerUnverifiedException || this is SSLProtocolException
 
 private fun probeFailure(
     error: GatewayError,

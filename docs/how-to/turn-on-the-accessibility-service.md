@@ -29,8 +29,9 @@ Google describes the restricted setting on its help page
 - **Android lists the service as on, but LTAndroid says that it is off or not running.** Turn it off and on again.
 - **Your phone uses Advanced Protection.** Android's
   [Advanced Protection](https://support.google.com/android/answer/16339980) limits accessibility services to verified
-  accessibility tools, and LTAndroid is not one. It also blocks installing and updating apps from outside an app store.
-  You can still [check selected text](check-selected-text.md) with an LTAndroid that is already installed.
+  accessibility tools, and LTAndroid is not one. Android turns the service off as soon as Advanced Protection is on, and
+  you cannot exempt a single app. Advanced Protection also blocks installing and updating apps from outside an app
+  store. You can still [check selected text](check-selected-text.md) with an LTAndroid that is already installed.
 
 ## Keep it on
 

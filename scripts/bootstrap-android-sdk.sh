@@ -23,8 +23,8 @@ mkdir -p "$ANDROID_HOME" "${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 # 'yes' dies from SIGPIPE once sdkmanager exits, which pipefail would otherwise report as a failure.
 { yes || true; } | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
 sdkmanager --sdk_root="$ANDROID_HOME" --install \
-    "platforms;android-35" \
-    "build-tools;35.0.0" \
+    "platforms;android-37.2" \
+    "build-tools;37.0.0" \
     "platform-tools" \
     "emulator" \
     "$SYSTEM_IMAGE"

@@ -4,10 +4,11 @@ import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.crypto.tink.InsecureSecretKeyAccess
-import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.LegacyKeysetSerialization
+import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.aead.PredefinedAeadParameters
 import com.google.crypto.tink.integration.android.AndroidKeystore
 import com.google.crypto.tink.integration.android.SharedPrefKeysetWriter
 import io.github.clementpoiret.ltandroid.session.AuthType
@@ -358,9 +359,10 @@ class CredentialStoreTest {
             AndroidKeystore.generateNewAes256GcmKey(storage.masterKeyAlias)
             AeadConfig.register()
             LegacyKeysetSerialization.serializeKeyset(
-                KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM")),
+                KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, RegistryConfiguration.get()),
                 SharedPrefKeysetWriter(storage.context, storage.keysetName, storage.keysetPrefFileName),
                 InsecureSecretKeyAccess.get(),
+                RegistryConfiguration.get(),
             )
             val clearTextKeyset = keysetPrefs.getString(storage.keysetName, null)
             val app = storage.start()

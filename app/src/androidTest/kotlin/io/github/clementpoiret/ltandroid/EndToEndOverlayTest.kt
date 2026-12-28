@@ -777,8 +777,10 @@ class EndToEndOverlayTest {
             // Android gives up on a service whose process has ended until it has seen somebody turn it off.
             val others = previousServices - service()
             enableServices(others)
+            // Android 17 also names every installed service in this report.
+            val inUse = Regex("(Enabled|Binding|Crashed) services:.*" + Regex.escape(service()))
             await("the service to stop") {
-                true.takeIf { service() !in shell("dumpsys accessibility") && diagnosticsOrNull() == null }
+                true.takeIf { inUse !in shell("dumpsys accessibility") && diagnosticsOrNull() == null }
             }
             enableServices(others + service())
             await("the service to start", ::diagnosticsOrNull)

@@ -65,6 +65,7 @@ class UrlNormalizerTest {
         strings = [
             "https://alice:hunter2@lt.example",
             "https://hunter2@lt.example/lt",
+            "https://:hunter2@lt.example",
             "https://alice:hunter2@lt example",
             "alice:hunter2@lt.example",
         ],

@@ -8,8 +8,8 @@ draft and publish it.
 
 ## Set up once
 
-You need administrator rights for the repository, JDK 17 for `keytool`, and the [GitHub CLI](https://cli.github.com),
-signed in. `devenv shell` provides JDK 17.
+You need administrator rights for the repository, JDK 25 for `keytool`, and the [GitHub CLI](https://cli.github.com),
+signed in. `devenv shell` provides JDK 25.
 
 The repository must be public. Without a GitHub Enterprise plan, a private repository has no required reviewers, so the
 signing key would be used without your approval, and it cannot store attestations.
@@ -183,7 +183,7 @@ This example publishes version 0.2.0.
    traces of the minified app back to the names in the source.
 
 8. Go through [Verify a download](verify-a-download.md) with these files, as a user would. On NixOS, start `apksigner`
-   with `bash "$ANDROID_HOME/build-tools/35.0.0/apksigner"`.
+   with `bash "$ANDROID_HOME/build-tools/37.0.0/apksigner"`.
 9. Install the APK on a phone:
 
    ```sh

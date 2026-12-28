@@ -168,6 +168,7 @@ internal class CredentialKeyset(
                     SharedPrefKeysetReader(context, keysetName, prefFileName),
                     AndroidKeystoreKmsClient().getAead(masterKeyUri),
                     byteArrayOf(),
+                    RegistryConfiguration.get(),
                 ).getPrimitive(RegistryConfiguration.get(), Aead::class.java)
         }
 

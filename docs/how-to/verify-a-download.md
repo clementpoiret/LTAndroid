@@ -62,10 +62,10 @@ As long as you see the placeholder, there is no official release. Do not trust a
    [command-line tools](https://developer.android.com/studio#command-line-tools-only) alone, run:
 
    ```sh
-   sdkmanager "build-tools;35.0.0"
+   sdkmanager "build-tools;37.0.0"
    ```
 
-   `apksigner` is then in the folder `build-tools/35.0.0` of your Android SDK. It needs Java.
+   `apksigner` is then in the folder `build-tools/37.0.0` of your Android SDK. It needs Java.
 
 2. Print the certificate:
 
@@ -73,8 +73,8 @@ As long as you see the placeholder, there is no official release. Do not trust a
    apksigner verify --print-certs LTAndroid-0.1.0.apk
    ```
 
-3. Compare the value after `Signer #1 certificate SHA-256 digest:` with the fingerprint above. All 64 characters must be
-   the same, and there must be no second signer.
+3. Compare the value after `certificate SHA-256 digest:` with the fingerprint above. All 64 characters must be the same,
+   and there must be no second signer. The line starts with `V3.0 Signer`, or `Signer #1` in older build tools.
 
 ## Check how it was built
 

@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.Headers.Companion.headersOf
+import okhttp3.internal.OkHttpInternalApi
 import okhttp3.internal.connection.RealCall
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -353,6 +354,8 @@ class LanguageToolClientTest {
             """{"matches":[""",
             """{"matches":[{"message":"no position","replacements":[],"rule":{"id":"R"}}]}""",
             """{"matches":[{"offset":"x","length":1,"message":"m","replacements":[],"rule":{"id":"R"}}]}""",
+            """{"matches":[{"offset":0,"length":1,"message":"m","replacements":[{}],"rule":{"id":"R"}}]}""",
+            """{"matches":[{"offset":0,"length":1,"message":"m","replacements":[],"rule":{}}]}""",
         ],
     )
     fun `reports a malformed body when a successful status carries no check result`(body: String) =
@@ -474,13 +477,15 @@ class LanguageToolClientTest {
             }
         }
 
-    @Test
-    fun `reports a failed TLS handshake`() =
+    /** Most computers also give localhost an IPv6 address, which refuses the connection here. */
+    @ParameterizedTest
+    @ValueSource(strings = ["127.0.0.1", "localhost"])
+    fun `reports a failed TLS handshake`(host: String) =
         runBlocking<Unit> {
             ServerSocket(0, 2, InetAddress.getByName("127.0.0.1")).use { tlsServer ->
                 thread(isDaemon = true) { rejectTlsHandshakes(tlsServer, connections = 2) }
                 val profile =
-                    BackendProfile.SelfHosted("https://127.0.0.1:${tlsServer.localPort}", AuthType.NONE)
+                    BackendProfile.SelfHosted("https://$host:${tlsServer.localPort}", AuthType.NONE)
                 config.profile = profile
 
                 val result = client.check(checkRequest())
@@ -636,6 +641,7 @@ class LanguageToolClientTest {
             assertTrue(probe.rttMs >= 50, "reported ${probe.rttMs} ms")
         }
 
+    @OptIn(OkHttpInternalApi::class)
     @ParameterizedTest
     @CsvSource("false, 2000, 8000, 10000", "true, 5000, 10000, 15000")
     fun `bounds all calls by the latency budget of their backend and caches nothing`(
@@ -811,6 +817,10 @@ class LanguageToolClientTest {
                 arguments(SSLPeerUnverifiedException("wrong host"), GatewayError.TlsError),
                 arguments(SSLProtocolException("certificate required"), GatewayError.TlsError),
                 arguments(SSLException("Read error: Software caused connection abort"), GatewayError.ConnectTimeout),
+                arguments(
+                    ConnectException("IPv6 refused").apply { addSuppressed(SSLHandshakeException("IPv4 untrusted")) },
+                    GatewayError.TlsError,
+                ),
             )
     }
 }

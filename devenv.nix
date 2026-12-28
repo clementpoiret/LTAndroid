@@ -11,8 +11,8 @@ let
 
   androidTools =
     (androidPkgs.androidenv.composeAndroidPackages {
-      cmdLineToolsVersion = "13.0";
-      buildToolsVersions = [ "35.0.0" ];
+      cmdLineToolsVersion = "24.0";
+      buildToolsVersions = [ "37.0.0" ];
       platformVersions = [ ];
       includeEmulator = false;
       includeSystemImages = false;
@@ -20,7 +20,7 @@ let
     }).androidsdk;
 
   androidSdkRoot = "${androidTools}/libexec/android-sdk";
-  cmdlineToolsBin = "${androidSdkRoot}/cmdline-tools/13.0/bin";
+  cmdlineToolsBin = "${androidSdkRoot}/cmdline-tools/24.0/bin";
 
   # Google ships adb and the emulator as FHS-linked binaries inside the writable SDK.
   android-fhs = pkgs.buildFHSEnv {
@@ -59,21 +59,21 @@ in
   # androidTools stays out of `packages` so its Nix-store adb never shadows the SDK one.
   packages = [
     pkgs.git
-    pkgs.jdk17
+    pkgs.jdk25
     pkgs.jq
     pkgs.netcat
     pkgs.python3
-    pkgs.gradle
+    pkgs.gradle_9
     android-fhs
   ];
 
-  env.JAVA_HOME = "${pkgs.jdk17.home}";
-  env.GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${androidSdkRoot}/build-tools/35.0.0/aapt2";
+  env.JAVA_HOME = "${pkgs.jdk25.home}";
+  env.GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${androidSdkRoot}/build-tools/37.0.0/aapt2";
 
   scripts.sdkmanager.exec = ''exec ${cmdlineToolsBin}/sdkmanager "$@"'';
   # avdmanager derives the SDK root from its own location, which would be the image-less Nix store copy.
   scripts.avdmanager.exec = ''
-    export AVDMANAGER_OPTS="-Dcom.android.sdkmanager.toolsdir=$ANDROID_HOME/cmdline-tools/13.0"
+    export AVDMANAGER_OPTS="-Dcom.android.sdkmanager.toolsdir=$ANDROID_HOME/cmdline-tools/24.0"
     exec ${cmdlineToolsBin}/avdmanager "$@"
   '';
   scripts.adb.exec = ''exec android-fhs -c 'exec "$ANDROID_HOME/platform-tools/adb" "$@"' -- "$@"'';

@@ -119,6 +119,7 @@ class OverlayHost(
         object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) = onSurroundingsChanged()
 
+            @Deprecated("Android still requires it")
             override fun onLowMemory() = Unit
         }
 

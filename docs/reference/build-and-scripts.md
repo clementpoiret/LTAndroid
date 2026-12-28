@@ -4,17 +4,17 @@
 
 | Component | Version | Set in |
 | :-- | :-- | :-- |
-| JDK | 17 | `jvmToolchain(17)` in each module |
-| Gradle | 8.11.1, through the wrapper | `gradle/wrapper/gradle-wrapper.properties` |
-| Android Gradle plugin | 8.9.1 | `gradle/libs.versions.toml` |
-| Kotlin | 2.1.21 | `gradle/libs.versions.toml` |
-| Android SDK platform | 35 | `compileSdk` in each Android module |
-| Android build tools | 35.0.0 | `scripts/bootstrap-android-sdk.sh` |
+| JDK | 25 | `jvmToolchain(25)` in each module |
+| Gradle | 9.9.4, through the wrapper | `gradle/wrapper/gradle-wrapper.properties` |
+| Android Gradle plugin | 9.5.3 | `gradle/libs.versions.toml` |
+| Kotlin | 2.5.0 | `gradle/libs.versions.toml` |
+| Android SDK platform | 37.2 | `compileSdk` in each Android module |
+| Android build tools | 37.0.0 | `buildToolsVersion` in each Android module |
 | Lowest Android version | 13 (API level 33) | `minSdk` in each Android module |
-| ktlint | 1.5.0 | `build.gradle.kts` |
+| ktlint | 2.0.0 | `build.gradle.kts` |
 
 `gradle/libs.versions.toml` lists the versions of all libraries. `settings.gradle.kts` has no toolchain resolver, so
-Gradle uses an installed JDK 17 and does not download one.
+Gradle uses an installed JDK 25 and does not download one.
 
 ## Modules
 
@@ -101,7 +101,7 @@ Installs the Android SDK into `$ANDROID_HOME`. It can run again at any time.
 
 - **Needs:** `sdkmanager` and `avdmanager` on the `PATH`, and `ANDROID_HOME`.
 - **Accepts** the Android SDK licences on behalf of the user.
-- **Installs** `platforms;android-35`, `build-tools;35.0.0`, `platform-tools`, `emulator` and
+- **Installs** `platforms;android-37.2`, `build-tools;37.0.0`, `platform-tools`, `emulator` and
   `system-images;android-35;google_apis;x86_64`.
 - **Creates** the emulator `ltandroid-api35`, a Pixel 7, unless it exists.
 
@@ -162,7 +162,7 @@ tags and `origin/main`. It checks that:
 
 ## Development shell
 
-`devenv.nix` provides Git, JDK 17, Gradle, jq, OpenBSD netcat and Python 3, and these commands:
+`devenv.nix` provides Git, JDK 25, Gradle, jq, OpenBSD netcat and Python 3, and these commands:
 
 | Command | Does |
 | :-- | :-- |
@@ -178,7 +178,7 @@ It sets these variables:
 | `ANDROID_HOME` | `~/.local/share/android-sdk` |
 | `ANDROID_AVD_HOME` | `~/.local/share/android-avd` |
 | `GRADLE_USER_HOME` | `~/.cache/gradle` |
-| `JAVA_HOME` | JDK 17 from the Nix store |
+| `JAVA_HOME` | JDK 25 from the Nix store |
 | `GRADLE_OPTS` | Makes the build use `aapt2` from the Nix store |
 
 ## Test suites

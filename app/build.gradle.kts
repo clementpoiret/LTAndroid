@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -9,7 +8,15 @@ val releaseKeystorePath: String? = System.getenv("LT_KEYSTORE_PATH")
 
 android {
     namespace = "io.github.clementpoiret.ltandroid"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 
     defaultConfig {
         applicationId = "io.github.clementpoiret.ltandroid"
@@ -50,7 +57,7 @@ android {
     }
 
     sourceSets.named("beta") {
-        kotlin.srcDir("src/release/kotlin")
+        kotlin.directories.add("src/release/kotlin")
     }
 
     buildFeatures {
@@ -69,7 +76,7 @@ android {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(25)
 }
 
 dependencies {

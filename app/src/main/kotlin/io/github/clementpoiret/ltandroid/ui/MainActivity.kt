@@ -59,7 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -273,13 +273,13 @@ private fun ShowMessages(
     actions: UserActions,
     snackbarHostState: SnackbarHostState,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(actions) {
         actions.messages.collectLatest { message ->
             val result =
                 snackbarHostState.showSnackbar(
-                    message = context.getString(message.text, *message.formatArgs.toTypedArray()),
-                    actionLabel = message.actionLabel?.let(context::getString),
+                    message = resources.getString(message.text, *message.formatArgs.toTypedArray()),
+                    actionLabel = message.actionLabel?.let(resources::getString),
                     // A message with an action would otherwise stay, and it covers the end of every list.
                     withDismissAction = message.actionLabel != null,
                     duration = if (message.actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Long,

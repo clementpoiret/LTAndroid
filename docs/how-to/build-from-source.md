@@ -27,19 +27,19 @@ This guide produces a debug APK, and optionally a release APK signed with your o
    ./gradlew :app:assembleDebug
    ```
 
-The shell provides JDK 17 and all other tools. It keeps the SDK, the emulators and Gradle's caches [outside the
+The shell provides JDK 25 and all other tools. It keeps the SDK, the emulators and Gradle's caches [outside the
 checkout](../reference/build-and-scripts.md#development-shell).
 
 ## On other systems
 
-1. Install JDK 17. Gradle does not download one for you.
+1. Install JDK 25. Gradle does not download one for you.
 2. Install the [Android command-line tools](https://developer.android.com/studio#command-line-tools-only) and put
    `sdkmanager` on your `PATH`.
 3. Set `ANDROID_HOME` to a folder that you can write to, and install the two packages that the build needs:
 
    ```sh
    export ANDROID_HOME="$HOME/android-sdk"
-   sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+   sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-37.2" "build-tools;37.0.0"
    ```
 
    To run the emulator tests too, run `scripts/bootstrap-android-sdk.sh` instead. It also needs `avdmanager` on your
@@ -86,7 +86,7 @@ to attach a phone.
 3. Check which key signed the APK:
 
    ```sh
-   bash "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs \
+   bash "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs \
        .cache/build/app/outputs/apk/release/app-release.apk
    ```
 
