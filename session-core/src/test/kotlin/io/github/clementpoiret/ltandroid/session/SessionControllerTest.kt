@@ -46,11 +46,12 @@ class SessionControllerTest {
     ) = controllerTest {
         deny()
         bridge.show("I saw teh cat")
-        controller.onStartInput(context, restarting = false) { nodeSensitive }
+        controller.onStartInput(context, restarting = false, ::allowReading) { nodeSensitive }
         controller.onSelectionUpdated()
         controller.onManualCheck()
         advance(120_000)
 
+        assertEquals(0, allowedFields)
         assertEquals(0, bridge.reads)
         assertEquals(emptyList<CheckRequest>(), gateway.requests)
         assertEquals(SessionUiState.Hidden, ui)
@@ -63,23 +64,26 @@ class SessionControllerTest {
     fun `the focused field is inspected outside the caller's thread and before any text is read`() =
         controllerTest {
             var readsAtInspection: Int? = null
-            controller.onStartInput(CHAT, restarting = false) {
+            controller.onStartInput(CHAT, restarting = false, ::allowReading) {
                 readsAtInspection = bridge.reads
+                assertEquals(0, allowedFields)
                 false
             }
             assertNull(readsAtInspection)
 
             advance(0)
             assertEquals(0, readsAtInspection)
+            assertEquals(1, allowedFields)
             assertEquals(1, bridge.reads)
         }
 
     @Test
     fun `a field that cannot be inspected counts as sensitive`() =
         controllerTest {
-            controller.onStartInput(CHAT, restarting = false) { throw IllegalStateException("The app is gone") }
+            controller.onStartInput(CHAT, restarting = false, ::allowReading) { throw IllegalStateException("Gone") }
             advance(0)
 
+            assertEquals(0, allowedFields)
             assertEquals(0, bridge.reads)
             assertEquals(GateVerdict.DENIED_NODE_SENSITIVE, controller.diagnostics.value.lastGateVerdict)
             assertEquals(
@@ -479,6 +483,7 @@ class SessionControllerTest {
 
             assertEquals(FsmState.EXCLUDED, state)
             assertEquals(GateVerdict.DENIED_NODE_SENSITIVE, controller.diagnostics.value.lastGateVerdict)
+            assertEquals(1, allowedFields)
             assertEquals(reads, bridge.reads)
         }
 
@@ -599,7 +604,7 @@ class SessionControllerTest {
             preferences.allow("com.mail")
             startChecked("I saw teh cat")
             controller.onSwipeDismiss()
-            controller.onStartInput(CHAT.copy(packageName = "com.mail"), restarting = true) { false }
+            controller.onStartInput(CHAT.copy(packageName = "com.mail"), restarting = true, ::allowReading) { false }
             advance(COMPOSING_MS)
 
             assertEquals(listOf("teh"), readyMatches.map { it.originalText })
@@ -615,6 +620,7 @@ class SessionControllerTest {
             restartInput()
             assertEquals(before, ui)
             assertEquals(session, controller.diagnostics.value.sessionId)
+            assertEquals(2, allowedFields)
 
             bridge.show("I saw the cat, a cta and teh dog")
             restartInput()
@@ -631,6 +637,7 @@ class SessionControllerTest {
             nodeSensitive = true
             restartInput()
 
+            assertEquals(1, allowedFields)
             assertEquals(FsmState.EXCLUDED, state)
             assertTrue(controller.isVolatileMemoryEmpty())
             assertEquals(reads, bridge.reads)
@@ -651,7 +658,7 @@ class SessionControllerTest {
 
         val context = if (sameField) CHAT else CHAT.copy(packageName = "com.mail")
         preferences.allow("com.mail")
-        controller.onStartInput(context, restarting) { false }
+        controller.onStartInput(context, restarting, ::allowReading) { false }
         advance(0)
         assertEquals(SessionUiState.Hidden, ui)
         assertNotEquals(firstSession, controller.diagnostics.value.sessionId)
@@ -1878,6 +1885,7 @@ class SessionControllerTest {
         val traces = VolatileTraceRingBuffer()
         var crashCircuitOpen = false
         var nodeSensitive = false
+        var allowedFields = 0
         var manualRetry = {}
         var saveFailures = 0
 
@@ -1917,6 +1925,10 @@ class SessionControllerTest {
         val readyMatches get() = (ui as SessionUiState.Ready).matches
         val recoveryText get() = (ui as SessionUiState.ReadOnlyFallback).preEditRecoveryText
 
+        fun allowReading() {
+            allowedFields++
+        }
+
         fun advance(ms: Long) {
             scope.advanceTimeBy(ms)
             scope.runCurrent()
@@ -1927,7 +1939,7 @@ class SessionControllerTest {
             caret: Int = text.length,
         ) {
             bridge.show(text, caret)
-            controller.onStartInput(CHAT, restarting = false) { nodeSensitive }
+            controller.onStartInput(CHAT, restarting = false, ::allowReading) { nodeSensitive }
             advance(0)
         }
 
@@ -1940,7 +1952,7 @@ class SessionControllerTest {
         }
 
         fun restartInput() {
-            controller.onStartInput(CHAT, restarting = true) { nodeSensitive }
+            controller.onStartInput(CHAT, restarting = true, ::allowReading) { nodeSensitive }
             advance(0)
         }
 

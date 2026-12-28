@@ -386,6 +386,42 @@ class AccessibilityInputBridgeTest {
         }
 
     @Test
+    fun `reads a field only once it is allowed`() =
+        runTest {
+            val session = attach(FakeEditor(this, "allowed before", caret = 0))
+            session.listener.allowsAtOnce = false
+            for (restarting in listOf(false, true)) {
+                val next = FakeEditor(this, "next", caret = 4)
+                session.bridge.startInput(inputContext, next, restarting)
+                val allowReading = session.listener.allowReading
+
+                assertNull(session.bridge.readSnapshot("session", 1))
+                val outcome = session.bridge.applyReplacement(proposal(0, "next"), "text", originalCaretAbs = 4)
+                assertEquals(EditOutcome.SURROUNDING_TEXT_NULL, outcome)
+                assertEquals(emptyList<String>(), next.calls)
+
+                allowReading()
+                assertEquals("next", session.bridge.readSnapshot("session", 1)?.text)
+            }
+        }
+
+    @Test
+    fun `allowing a field does not allow the one that follows it`() =
+        runTest {
+            val session = attach(FakeEditor(this, "first", caret = 0))
+            session.listener.allowsAtOnce = false
+            session.bridge.startInput(inputContext, FakeEditor(this, "second", caret = 0), restarting = false)
+            val allowSecond = session.listener.allowReading
+            val third = FakeEditor(this, "third", caret = 0)
+            session.bridge.startInput(inputContext, third, restarting = true)
+
+            allowSecond()
+
+            assertNull(session.bridge.readSnapshot("session", 1))
+            assertEquals(emptyList<String>(), third.calls)
+        }
+
+    @Test
     fun `stops serving the editor once detached and serves the next one`() =
         runTest {
             val session = attach(FakeEditor(this, "I saw teh", caret = 9))
@@ -990,6 +1026,21 @@ class AccessibilityInputBridgeTest {
         }
 
     @Test
+    fun `waits to verify a write until the restarted field is allowed`() =
+        runTest {
+            val session = attach(FakeEditor(this, "I saw teh cat", caret = 13))
+            val restarted = restartOnCommit(session)
+            session.listener.allowsAtOnce = false
+
+            val outcome = async { session.bridge.applyReplacement(proposal(6, "teh"), "the", originalCaretAbs = 13) }
+            advanceTimeBy(1_500)
+            assertEquals(emptyList<String>(), restarted().calls)
+            session.listener.allowReading()
+
+            assertEquals(EditOutcome.APPLIED_VERIFIED, outcome.await())
+        }
+
+    @Test
     fun `leaves another field alone that the restarted input shows`() =
         runTest {
             val session = attach(FakeEditor(this, "I saw teh cat", caret = 13))
@@ -1245,12 +1296,17 @@ class AccessibilityInputBridgeTest {
 
 private class RecordingListener : EditorSessionListener {
     val events = mutableListOf<String>()
+    var allowsAtOnce = true
+    var allowReading: () -> Unit = {}
 
     override fun onStartInput(
         context: InputContext,
         restarting: Boolean,
+        allowReading: () -> Unit,
     ) {
         events += "start ${context.packageName} $restarting"
+        this.allowReading = allowReading
+        if (allowsAtOnce) allowReading()
     }
 
     override fun onSelectionUpdated() {

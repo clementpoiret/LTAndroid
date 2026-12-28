@@ -44,9 +44,11 @@ private const val WRITTEN_ANSWER_TIMEOUT_MS = 5_000L
 
 /** Called on the main thread. */
 interface EditorSessionListener {
+    /** Nothing is read from the field before [allowReading] is called, on any thread. */
     fun onStartInput(
         context: InputContext,
         restarting: Boolean,
+        allowReading: () -> Unit,
     )
 
     fun onSelectionUpdated()
@@ -85,6 +87,10 @@ internal class EditorField(
 
     @Volatile
     var closed = false
+
+    /** The previous session may still be waiting for a text, and must not get that of a field it knows nothing about. */
+    @Volatile
+    var mayBeRead = false
 
     @Volatile
     var suppressedUntilMs = Long.MIN_VALUE
@@ -125,7 +131,7 @@ class AccessibilityInputBridge internal constructor(
         val restarted = currentField?.takeIf { restarting && it.context == context }
         val field = EditorField(context, connection, editor = restarted?.editor ?: Any(), initialSelection)
         replaceField(field)
-        listener.onStartInput(context, restarting)
+        listener.onStartInput(context, restarting) { field.mayBeRead = true }
         return field
     }
 

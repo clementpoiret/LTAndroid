@@ -158,9 +158,10 @@ class LTAndroidAccessibilityService :
     override fun onStartInput(
         context: InputContext,
         restarting: Boolean,
+        allowReading: () -> Unit,
     ) {
         fieldSeemedLeft = false
-        controller.onStartInput(context, restarting) {
+        controller.onStartInput(context, restarting, allowReading) {
             val sensitive = container.inspector.isFocusedNodeSensitive(this, context.isWebPage)
             fieldWindowId = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.windowId
             sensitive

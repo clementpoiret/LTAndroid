@@ -26,7 +26,7 @@ internal class SingleFlightReader(
     private var readInFlight = false
     private val pendingRereads = ArrayDeque<ReadRequest>()
 
-    /** Returns null when the editor has no text to offer or did not answer in time. */
+    /** Returns null when the field is not allowed, the editor has no text to offer or it did not answer in time. */
     suspend fun read(
         field: EditorField,
         timeoutMs: Long = READ_TIMEOUT_MS,
@@ -51,7 +51,7 @@ internal class SingleFlightReader(
             var request: ReadRequest? = first
             while (request != null) {
                 val field = request.field
-                request.result.complete(if (field.closed) null else readLocated(field))
+                request.result.complete(if (field.mayBeRead && !field.closed) readLocated(field) else null)
                 request = nextRequest()
             }
         }

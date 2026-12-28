@@ -92,16 +92,20 @@ class SessionController(
 
     fun isVolatileMemoryEmpty(): Boolean = session == null && uiState.value == SessionUiState.Hidden
 
-    /** [isNodeSensitive] may block on the target app, so it never runs on the caller's thread. */
+    /**
+     * [isNodeSensitive] may block on the target app, so it never runs on the caller's thread. [allowReading] is called
+     * once every rule has let the field pass.
+     */
     fun onStartInput(
         context: InputContext,
         restarting: Boolean,
+        allowReading: () -> Unit,
         isNodeSensitive: () -> Boolean,
     ) = post {
         val restarted = attachedField?.takeIf { restarting && it.context == context }
         if (restarted?.dismissed == true) return@post
 
-        val field = AttachedField(context, isNodeSensitive)
+        val field = AttachedField(context, allowReading, isNodeSensitive)
         attachedField = field
         val current = session
         if (restarted != null && current != null) {
@@ -110,6 +114,7 @@ class SessionController(
             if (verdict == GateVerdict.ALLOWED) {
                 moveTo(state, verdict.name)
                 restartIdleTimer()
+                allowReading()
                 requestRead(current)
             } else {
                 endSession(FsmState.EXCLUDED, verdict.name)
@@ -313,6 +318,7 @@ class SessionController(
         session = started
         moveTo(FsmState.DEBOUNCING, verdict.name)
         restartIdleTimer()
+        field.allowReading()
         requestRead(started)
     }
 
@@ -826,6 +832,7 @@ class SessionController(
     /** Outlives the sessions in a field, so it holds no text. */
     private class AttachedField(
         val context: InputContext,
+        val allowReading: () -> Unit,
         val isNodeSensitive: () -> Boolean,
     ) {
         var dismissed = false
