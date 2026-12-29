@@ -50,13 +50,9 @@ This check finds a damaged download. It does not prove who made the file, becaus
 
 The project signs every release with the same key. The SHA-256 fingerprint of its certificate is:
 
-<!-- Maintainer: "Store the key on GitHub" in publish-a-release.md explains how to replace the placeholder. -->
-
 ```text
-PLACEHOLDER: the signing key does not exist yet
+e57f8325e172c4c15881a340be0c03355596686e32a2a8762a382535dd3bb2b4
 ```
-
-As long as you see the placeholder, there is no official release. Do not trust an APK that claims to be one.
 
 1. Install the Android SDK build tools. [Android Studio](https://developer.android.com/studio) includes them. With the
    [command-line tools](https://developer.android.com/studio#command-line-tools-only) alone, run:

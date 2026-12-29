@@ -116,8 +116,8 @@ The secret on GitHub is not a backup, because GitHub never shows it again.
    The workflow stops if the certificate of a signed APK does not have this fingerprint.
 
 5. If you do not want to keep the key on this computer, delete the folder after you have tested the backups.
-6. In [Verify a download](verify-a-download.md#check-who-signed-it), replace the placeholder with the fingerprint and
-   delete the paragraph about the placeholder. Merge this change before the first release.
+6. Make sure that [Verify a download](verify-a-download.md#check-who-signed-it) shows this fingerprint. Merge a change
+   to it before the first release with this key.
 
 ### Protect main and the version tags
 
