@@ -143,7 +143,8 @@ offer it yet, let CI run once first.
 
 ## Publish a version
 
-This example publishes version 0.2.0.
+This example publishes version 0.2.0. The commands need [Jujutsu](https://docs.jj-vcs.dev) (`jj`) 0.48 or later, and a
+repository that it shares with Git, because the script in step 4 reads the Git repository. `jj git clone` creates one.
 
 1. Go through the [checks on a phone](test-on-a-phone.md#check-a-release) with the debug build.
 2. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName` to `0.2.0`. Merge the change into `main`.
@@ -151,11 +152,11 @@ This example publishes version 0.2.0.
    For the first release, the file already has `versionCode` 1 and `versionName` 0.1.0.
 
 3. Wait until CI has passed on `main`.
-4. Check out the newest commit of `main`, and check that it can be released:
+4. Go to the newest commit of `main`, and check that it can be released:
 
    ```sh
-   git fetch --tags origin
-   git switch --detach origin/main
+   jj git fetch
+   jj new main@origin
    scripts/check-release-tag.sh v0.2.0
    ```
 
@@ -165,8 +166,8 @@ This example publishes version 0.2.0.
 5. Create the tag and push it. This starts the release workflow.
 
    ```sh
-   git tag --annotate v0.2.0 --message "LTAndroid 0.2.0"
-   git push origin v0.2.0
+   jj tag set v0.2.0 -r main@origin
+   jj git push --tag v0.2.0
    ```
 
 6. Open the run of the **Release** workflow under **Actions**. After the tests and the build, it waits for you. Check
@@ -218,8 +219,8 @@ still running or waits for your approval, click **Cancel workflow**. Do not re-r
 again.
 
 ```sh
-git push origin --delete v0.2.0
-git tag --delete v0.2.0
+jj tag delete v0.2.0
+jj git push --tag v0.2.0
 ```
 
 ## If somebody else may have the key
