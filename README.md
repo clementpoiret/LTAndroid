@@ -55,6 +55,11 @@ You need Android 13 or newer, and LanguageTool Premium or a LanguageTool server.
 2. Follow [Your first correction](docs/tutorials/your-first-correction.md). It takes you from the installation to a
    corrected sentence.
 
+To get updates as well, add LTAndroid to [Obtainium](https://obtainium.imranr.dev). It installs new releases straight
+from GitHub.
+
+[<img src="docs/images/obtainium.png" width="161" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.clementpoiret.ltandroid%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fclementpoiret%2FLTAndroid%22%2C%22author%22%3A%22clementpoiret%22%2C%22name%22%3A%22LTAndroid%22%7D)
+
 ## Free and open source
 
 LTAndroid is released under the [MIT license](LICENSE). [Contributions](CONTRIBUTING.md) are welcome. To see how it is
