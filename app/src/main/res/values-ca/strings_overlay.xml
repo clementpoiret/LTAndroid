@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_window_title">Suggeriments de LTAndroid</string>
+    <string name="overlay_pill_checking">Comprovació del text</string>
+    <plurals name="overlay_pill_issues">
+        <item quantity="one">%d problema trobat</item>
+        <item quantity="many">%d de problemes trobats</item>
+        <item quantity="other">%d problemes trobats</item>
+    </plurals>
+    <plurals name="overlay_pill_issues_copy">
+        <item quantity="one">%d problema trobat. La correcció es pot copiar.</item>
+        <item quantity="many">S\'han trobat %d de problemes. Les correccions es poden copiar.</item>
+        <item quantity="other">S\'han trobat %d problemes. Les correccions es poden copiar.</item>
+    </plurals>
+    <string name="overlay_pill_recovery">El text d\'abans de l\'última correcció es pot copiar</string>
+    <string name="overlay_pill_no_issues">Sense problemes</string>
+    <string name="overlay_pill_no_issues_description">No s\'ha trobat cap problema</string>
+    <string name="overlay_pill_corrected">Corregit</string>
+    <string name="overlay_pill_manual_prompt">Encara no s\'ha comprovat el text</string>
+    <string name="overlay_pill_throttled">El servidor està ocupat</string>
+    <plurals name="overlay_pill_throttled_seconds">
+        <item quantity="one">El servidor està ocupat. Següent intent dins d\'%d segon.</item>
+        <item quantity="many">El servidor està ocupat. Següent intenteu-ho en %d de segons.</item>
+        <item quantity="other">El servidor està ocupat. Següent intenteu-ho en %d segons.</item>
+    </plurals>
+    <string name="overlay_pill_offline">No s\'ha pogut comprovar el text. No es pot arribar al servidor o té un problema.</string>
+    <string name="overlay_pill_server_problem">No s\'ha pogut comprovar el text. Hi ha un problema amb el servidor o la seva configuració.</string>
+    <string name="overlay_pill_auth_error">El servidor no ha acceptat els detalls d\'inici de sessió</string>
+    <string name="overlay_action_review">Revisa</string>
+    <string name="overlay_action_check">Comprova</string>
+    <string name="overlay_action_undo">Desfés</string>
+    <string name="overlay_action_retry">Torna-ho a provar</string>
+    <string name="overlay_action_sign_in">Inicia la sessió</string>
+    <string name="overlay_action_copy">Copia</string>
+    <string name="overlay_action_close">Tanca</string>
+    <string name="overlay_pill_action_dismiss">Amaga per a aquest camp de text</string>
+    <string name="overlay_pill_action_move_up">Mou amunt</string>
+    <string name="overlay_pill_action_move_down">Mou avall</string>
+    <string name="overlay_pill_action_move_across">Mou a l\'altre costat</string>
+    <string name="overlay_pill_move_not_saved">No s\'ha pogut desar la posició nova</string>
+    <string name="overlay_card_pane_title">Suggeriments</string>
+    <plurals name="overlay_card_title">
+        <item quantity="one">%d problema</item>
+        <item quantity="many">%d de problemes</item>
+        <item quantity="other">%d problemes</item>
+    </plurals>
+    <string name="overlay_card_title_none">No s\'ha trobat cap problema</string>
+    <string name="overlay_card_title_recovery">El text anterior</string>
+    <string name="overlay_language_auto">Automàtic</string>
+    <string name="overlay_language_auto_description">Detecta la llengua</string>
+    <string name="overlay_language_with_country">%1$s (%2$s)</string>
+    <string name="overlay_language_description">Comprova com a %1$s</string>
+    <string name="overlay_copy_only_hint">Les correccions directes no estan disponibles aquí. Toqueu un suggeriment per a copiar-lo i després enganxeu-lo vós mateix.</string>
+    <string name="overlay_match_copy_only_hint">Aquest problema no es pot corregir directament. Toqueu un suggeriment per a copiar-lo.</string>
+    <string name="overlay_match_delete_hint">Suprimeix el text ressaltat.</string>
+    <string name="overlay_recovery_message">L\'última correcció pot haver canviat el text equivocat. Podeu copiar el text tal com era abans.</string>
+    <string name="overlay_recovery_copy">Copia el text anterior</string>
+    <string name="overlay_snippet_description">«%1$s» a: %2$s</string>
+    <string name="overlay_replacement_delete">Suprimeix «%1$s»</string>
+    <string name="overlay_replacement_space">Espai individual</string>
+    <string name="overlay_replacement_description">Substitueix «%1$s» per «%2$s»</string>
+    <string name="overlay_copy_description">Copia «%1$s»</string>
+    <string name="overlay_copied">S\'ha copiat</string>
+    <string name="overlay_ignore">Ignora-ho un cop</string>
+    <string name="overlay_ignore_description">Ignora «%1$s» una vegada</string>
+    <string name="overlay_add_to_dictionary">Afegeix al diccionari</string>
+    <string name="overlay_add_to_dictionary_description">Afegeix «%1$s» al vostre diccionari</string>
+    <string name="overlay_disable_rule">Desactiva la regla</string>
+    <string name="overlay_disable_rule_description">Desactiva la regla que ha marcat «%1$s» a totes les aplicacions</string>
+    <string name="overlay_force_read_only">Copia només en aquesta aplicació</string>
+    <string name="overlay_force_read_only_description">No canviïs mai el text directament</string>
+</resources>

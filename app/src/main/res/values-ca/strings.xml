@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LTAndroid</string>
+    <string name="accessibility_service_label">Assistent d\'escriptura LTAndroid</string>
+    <string name="accessibility_service_description">Comprova l\'ortografia i la gramàtica de les aplicacions permeses, usant el vostre propi compte Prèmium de LanguageTool o un servidor hostatjat. El text que escriviu a les aplicacions permeses només s\'envia al servidor que heu configurat, mai s\'escriu a l\'emmagatzematge i les contrasenyes, mode incògnit i altres camps sensibles sempre s\'ometen.</string>
+    <string name="process_text_label">Comprova amb LanguageTool</string>
+    <string name="qs_tile_label">Comprovacions amb LanguageTool</string>
+</resources>
