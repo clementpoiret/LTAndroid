@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="process_text_dismiss">Tanca sense canviar el text</string>
+    <string name="process_text_replace">Reemplaça</string>
+    <string name="process_text_copy">Copia el text corregit</string>
+    <string name="process_text_retry">Torna-ho a provar</string>
+    <string name="process_text_open_settings">Obre la configuració</string>
+    <string name="process_text_set_up">Configura</string>
+    <string name="process_text_clip_label">Text corregit</string>
+    <string name="process_text_checking">S\'està comprovant el text…</string>
+    <string name="process_text_save_failed">No s\'ha pogut desar la vostra elecció. Comproveu que el dispositiu tingui emmagatzematge lliure i torneu-ho a provar.</string>
+    <string name="process_text_setup_title">Primer configureu LanguageTool</string>
+    <string name="process_text_setup_detail">Trieu quin servei de LanguageTool ha de comprovar el text. Després torneu aquí i la comprovació comença per si mateixa.</string>
+    <string name="process_text_reentry_title">Inicia la sessió un altre cop</string>
+    <string name="process_text_reentry_detail">Els detalls d\'inici de sessió desats ja no es poden llegir en aquest dispositiu. Torneu a introduir-los, després torneu aquí i la comprovació comença per si mateixa.</string>
+    <string name="process_text_too_long_title">Aquest text és massa llarg</string>
+    <string name="process_text_too_long_detail">Es poden comprovar fins a %1$s caràcters alhora. Seleccioneu una part més curta del text i torneu-ho a provar.</string>
+    <string name="process_text_refused_long_detail">El vostre servei LanguageTool no accepta cap text d\'aquesta longitud. Seleccioneu una part més curta del text i torneu-ho a provar.</string>
+    <string name="process_text_offline_title">No es pot arribar a LanguageTool</string>
+    <string name="process_text_offline_detail">Consulteu la connexió a internet. Si useu el vostre propi servidor, assegureu-vos que s\'està executant i que aquest dispositiu pugui arribar-hi.</string>
+    <string name="process_text_throttled_title">Massa comprovacions en poc temps</string>
+    <plurals name="process_text_throttled_seconds">
+        <item quantity="one">LanguageTool us demana que espereu aproximadament %1$d segon abans de tornar-ho a provar.</item>
+        <item quantity="many">LanguageTool us demana que espereu uns %1$d de segons abans de tornar-ho a provar.</item>
+        <item quantity="other">LanguageTool us demana que espereu uns %1$d segons abans de tornar-ho a provar.</item>
+    </plurals>
+    <string name="process_text_throttled_detail">LanguageTool us demana que espereu un moment abans de tornar-ho a provar.</string>
+    <string name="process_text_credentials_title">No s\'han acceptat les dades d\'inici de sessió</string>
+    <string name="process_text_credentials_detail">Comproveu-les a la configuració d\'aquesta aplicació i torneu-ho a provar.</string>
+    <string name="process_text_insecure_title">No hi ha connexió segura</string>
+    <string name="process_text_insecure_detail">El servidor no ha pogut demostrar la seva identitat, de manera que no s\'hi h a enviat el vostre text. Comproveu l\'adreça del servidor i el certificat.</string>
+    <string name="process_text_unexpected_title">Resposta inesperada</string>
+    <string name="process_text_unexpected_detail">El servidor no ha respost com ho fa el LanguageTool. Comproveu l\'adreça del servidor a la configuració d\'aquesta aplicació.</string>
+    <string name="process_text_server_error_title">LanguageTool té un problema</string>
+    <string name="process_text_server_error_detail">El servidor ha informat d\'un error %1$d. Torneu-ho a provar d\'aquí un moment.</string>
+    <string name="qs_tile_active">Actiu</string>
+    <string name="qs_tile_paused">Pausat</string>
+    <string name="qs_tile_setup_required">Cal configurar</string>
+    <string name="qs_tile_service_off">Servei desactivat</string>
+    <string name="qs_tile_crash_guard">Guarda d\'errors</string>
+    <string name="qs_tile_save_failed">No s\'han pogut canviar les comprovacions de LanguageTool. Comproveu que el dispositiu tingui emmagatzematge lliure.</string>
+</resources>
